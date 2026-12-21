@@ -1,19 +1,22 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import struct
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
 import pyfqmr
 import trimesh
+from filelock import FileLock
 from PIL import Image
 
 from src.assets.glb_validator import CHUNK_BIN, CHUNK_JSON, GLTF_MAGIC, validate_glb_file
+from src.assets.intermediate_cache import sha256_file
 from src.assets.mesh_metrics import compute_mesh_quality_metrics, topology_regression, weld_spatial_mesh
 from src.assets.meshopt_simplifier import (
     MeshoptSimplifyOptions,
@@ -21,6 +24,7 @@ from src.assets.meshopt_simplifier import (
 )
 
 SimplificationBackend = Literal["pyfqmr", "meshoptimizer"]
+BoundaryMode = Literal["adaptive", "locked", "unlocked"]
 SUPPORTED_SIMPLIFICATION_BACKENDS: tuple[SimplificationBackend, ...] = ("meshoptimizer", "pyfqmr")
 DEFAULT_SIMPLIFICATION_BACKEND: SimplificationBackend = "meshoptimizer"
 DEFAULT_MESHOPT_TARGET_ERROR = 0.01
@@ -231,7 +235,9 @@ def _transfer_uvs_per_face_corner(
     return out_verts, out_faces, out_uv
 
 
-def _decimate_geometry_to_target(geom: trimesh.Trimesh, target_faces: int) -> tuple[trimesh.Trimesh, str | None]:
+def _decimate_geometry_to_target(
+    geom: trimesh.Trimesh, target_faces: int, boundary_mode: BoundaryMode,
+) -> tuple[trimesh.Trimesh, str | None, bool]:
     """Decimate a Trimesh toward `target_faces`, welding UV-split vertices first so seams don't lock borders."""
     orig_verts = np.asarray(geom.vertices, dtype=np.float64)
     orig_faces = np.asarray(geom.faces, dtype=np.int32)
@@ -243,7 +249,7 @@ def _decimate_geometry_to_target(geom: trimesh.Trimesh, target_faces: int) -> tu
 
     if len(orig_faces) <= target_faces:
         _ = geom.vertex_normals
-        return geom, None
+        return geom, None, boundary_mode != "unlocked"
 
     limitation: str | None = None
     tolerance_cap = int(target_faces * 1.05)
@@ -253,13 +259,15 @@ def _decimate_geometry_to_target(geom: trimesh.Trimesh, target_faces: int) -> tu
     use_v = welded_v if len(welded_f) >= max(4, target_faces // 4) else orig_verts
     use_f = welded_f if len(welded_f) >= max(4, target_faces // 4) else orig_faces
 
-    new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=True, aggressiveness=7)
+    border_locked = boundary_mode != "unlocked"
+    new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=border_locked)
 
     # Fallback passes if open boundaries / non-manifold islands prevented reaching target
+    if len(new_faces) > tolerance_cap and boundary_mode == "adaptive":
+        border_locked = False
+        new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=border_locked)
     if len(new_faces) > tolerance_cap:
-        new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=False, aggressiveness=7)
-    if len(new_faces) > tolerance_cap:
-        new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=False, aggressiveness=9)
+        new_verts, new_faces = _run_pyfqmr(use_v, use_f, target_faces, preserve_border=border_locked, aggressiveness=9)
 
     if len(new_faces) > tolerance_cap:
         limitation = (
@@ -278,7 +286,7 @@ def _decimate_geometry_to_target(geom: trimesh.Trimesh, target_faces: int) -> tu
 
     # Ensure vertex normals are computed so GLB export always embeds NORMAL attribute
     _ = decimated.vertex_normals
-    return decimated, limitation
+    return decimated, limitation, border_locked
 
 
 def generate_export_preset(
@@ -290,7 +298,8 @@ def generate_export_preset(
     look_config: dict[str, Any] | None = None,
     backend: SimplificationBackend | None = None,
     target_error: float | None = None,
-    lock_border: bool = True,
+    lock_border: bool | None = None,
+    boundary_mode: BoundaryMode | None = None,
     preserve_uv_seams: bool = True,
     regularize: bool = True,
     normal_weight: float = 0.5,
@@ -311,27 +320,29 @@ def generate_export_preset(
         )
 
     resolved_target_error = float(target_error) if target_error is not None else DEFAULT_MESHOPT_TARGET_ERROR
+    if not 0.0001 <= resolved_target_error <= 1.0:
+        raise ValueError("Error tolerance must be between 0.0001 and 1.")
+    if target_error is not None and resolved_backend != "meshoptimizer":
+        raise ValueError("Error tolerance is only supported by Meshoptimizer.")
+    if boundary_mode is None:
+        boundary_mode = "adaptive" if lock_border is None else ("locked" if lock_border else "unlocked")
     result_error: float | None = None
     limitations: list[str] = []
+    reason_code: str | None = None
+    applied_budget = preset.target_faces
+    border_locked = boundary_mode != "unlocked"
 
+    meshopt_opts = None
     if resolved_backend == "meshoptimizer":
         meshopt_opts = MeshoptSimplifyOptions(
             target_error=resolved_target_error,
-            lock_border=lock_border,
+            lock_border=border_locked,
             preserve_uv_seams=preserve_uv_seams,
             regularize=regularize,
             normal_weight=normal_weight,
             uv_weight=uv_weight,
             tangent_weight=tangent_weight,
         )
-        raw_glb, meshopt_stats = simplify_glb_with_meshoptimizer(
-            master_glb_path,
-            preset.target_faces,
-            meshopt_opts,
-        )
-        result_error = float(meshopt_stats.get("result_error", 0.0))
-        if meshopt_stats.get("limitation"):
-            limitations.append(str(meshopt_stats["limitation"]))
     else:
         scene_or_mesh = trimesh.load(str(master_glb_path), force="scene", process=False)
         if isinstance(scene_or_mesh, trimesh.Scene):
@@ -350,7 +361,8 @@ def generate_export_preset(
             else:
                 geom_target = preset.target_faces
 
-            decimated, limitation = _decimate_geometry_to_target(geom, geom_target)
+            decimated, limitation, geometry_locked = _decimate_geometry_to_target(geom, geom_target, boundary_mode)
+            border_locked = border_locked and geometry_locked
             if limitation:
                 limitations.append(limitation)
 
@@ -364,11 +376,86 @@ def generate_export_preset(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output_path.parent, prefix=".export-") as temp_dir:
         candidate = Path(temp_dir) / output_path.name
+        if meshopt_opts is not None:
+            raw_glb, meshopt_stats = simplify_glb_with_meshoptimizer(
+                master_glb_path, preset.target_faces, meshopt_opts,
+            )
         candidate.write_bytes(raw_glb)
         source_topology = compute_mesh_quality_metrics(master_glb_path, include_uv=False)
         simplified_topology = compute_mesh_quality_metrics(candidate, include_uv=False)
-        issue = topology_regression(source_topology, simplified_topology)
+        issue = topology_regression(
+            source_topology, simplified_topology, ignore_micro_islands=True,
+            allow_minor_boundaries=boundary_mode != "locked",
+        )
+        initial_issue = issue
+        boundary_issue = bool(issue and "boundar" in issue)
+        if meshopt_opts is not None and boundary_mode == "adaptive" and (
+            boundary_issue or (not issue and simplified_topology["face_count"] > int(preset.target_faces * 1.05))
+        ) and source_topology["boundary_edges"]:
+            unlocked_opts = replace(meshopt_opts, lock_border=False)
+            retry_glb, retry_stats = simplify_glb_with_meshoptimizer(
+                master_glb_path, preset.target_faces, unlocked_opts,
+            )
+            candidate.write_bytes(retry_glb)
+            retry_topology = compute_mesh_quality_metrics(candidate, include_uv=False)
+            retry_faces = retry_topology["face_count"]
+            best_faces = simplified_topology["face_count"]
+            improves_candidate = retry_faces < best_faces or (issue is not None and retry_faces == best_faces)
+            if improves_candidate and retry_faces < source_topology["face_count"] and topology_regression(
+                source_topology, retry_topology, ignore_micro_islands=True, allow_minor_boundaries=True,
+            ) is None:
+                raw_glb, meshopt_stats = retry_glb, retry_stats
+                simplified_topology = retry_topology
+                border_locked = False
+                issue = None
+        if boundary_mode == "adaptive" and not border_locked:
+            reason_code = "boundary_lock_relaxed"
+            limitations.append("Relaxed boundary locking to reduce the face count.")
+        if issue and meshopt_opts is not None:
+            # Retry from the master at higher face budgets with the same error
+            # tolerance. Start above the achieved count to avoid repeating a pass
+            # that already stopped early at the error limit.
+            lower_bound = max(preset.target_faces, simplified_topology["face_count"])
+            retry_targets = [int(lower_bound * multiplier) for multiplier in (1.25, 1.5)]
+            if not boundary_issue:
+                # For other regressions, keep the wider recovery passes after
+                # the nearby budgets. Large separate components may need them.
+                face_gap = source_topology["face_count"] - lower_bound
+                nearby_limit = retry_targets[-1]
+                retry_targets.extend(
+                    target for target in (lower_bound + face_gap // 4, lower_bound + 3 * face_gap // 4)
+                    if target > nearby_limit
+                )
+            for retry_target in retry_targets:
+                if not lower_bound < retry_target < source_topology["face_count"]:
+                    continue
+                retry_glb, retry_stats = simplify_glb_with_meshoptimizer(
+                    master_glb_path, retry_target, meshopt_opts,
+                )
+                candidate.write_bytes(retry_glb)
+                retry_topology = compute_mesh_quality_metrics(candidate, include_uv=False)
+                if retry_topology["face_count"] >= source_topology["face_count"]:
+                    break
+                if topology_regression(
+                    source_topology, retry_topology, ignore_micro_islands=True,
+                    allow_minor_boundaries=boundary_mode != "locked",
+                ) is None:
+                    raw_glb = retry_glb
+                    meshopt_stats = retry_stats
+                    simplified_topology = retry_topology
+                    issue = None
+                    applied_budget = retry_target
+                    reason_code = "stepped_up_face_budget"
+                    limitations.append(
+                        f"Used a higher face budget because the first pass {initial_issue}."
+                    )
+                    break
+        if meshopt_opts is not None:
+            result_error = meshopt_stats.get("result_error")
+            if meshopt_stats.get("limitation"):
+                limitations.append(str(meshopt_stats["limitation"]))
         if issue:
+            reason_code = "boundary_guard_triggered" if boundary_issue else "topology_guard_triggered"
             limitations = [f"Kept the original geometry because simplification {issue}."]
             raw_glb = master_glb_path.read_bytes()
             result_error = None
@@ -391,24 +478,102 @@ def generate_export_preset(
         report = validate_glb_file(candidate, require_textures=False)
         candidate.replace(output_path)
     target_met = report.face_count <= int(preset.target_faces * 1.05)
+    if issue:
+        simplification_status = "fallback"
+    elif simplified_topology["face_count"] < source_topology["face_count"]:
+        simplification_status = "simplified" if target_met else "limited"
+    else:
+        simplification_status = "already_at_target" if target_met else "unchanged"
+    applied_backend = resolved_backend if simplification_status in ("simplified", "limited") else None
+    if not target_met and reason_code is None:
+        reason_code = "face_budget_not_met"
     return {
         "preset": preset.key,
         "label": preset.label,
         "path": str(output_path),
         "size_bytes": report.file_size_bytes,
+        "sha256": report.sha256,
         "face_count": report.face_count,
         "vertex_count": report.vertex_count,
         "target_faces": preset.target_faces,
         "target_met": target_met,
-        "decimation_limitation": "; ".join(limitations) if limitations else None,
+        "simplification_status": simplification_status,
+        "decimation_limitation": " ".join(limitations) if limitations else None,
         "has_normals": report.has_normals,
         "has_tangents": report.has_tangents,
         "max_texture_width": report.max_texture_width,
+        "max_texture_height": report.max_texture_height,
         "pbr_maps": report.pbr_maps,
         "includes_transform": transform_config is not None,
         "includes_lookdev": look_config is not None,
         "simplification_backend": resolved_backend,
         "target_error": resolved_target_error if resolved_backend == "meshoptimizer" else None,
+        "applied_backend": applied_backend,
+        "applied_target_error": resolved_target_error if applied_backend == "meshoptimizer" else None,
+        "applied_face_budget": applied_budget if applied_backend else None,
+        "boundary_mode": boundary_mode,
+        "applied_lock_border": border_locked if applied_backend else None,
+        "reason_code": reason_code,
         "result_error": result_error,
         "topology": {"source": source_topology, "simplified_candidate": simplified_topology},
     }
+
+
+def build_cached_export_preset(
+    master_path: Path,
+    output_dir: Path,
+    preset_key: str,
+    *,
+    source_sha256: str | None,
+    settings: dict[str, Any],
+    transform_config: dict[str, Any] | None,
+    look_config: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Resolve and build a preset locally, identifying both geometry and bake inputs."""
+    if not master_path.is_file():
+        raise ValueError("Master GLB is not available for this job.")
+    digest = sha256_file(master_path)
+    if source_sha256 is not None and source_sha256 != digest:
+        raise ValueError("The Master GLB changed. Refresh the asset and build again.")
+    cache_inputs = {
+        "version": 1,
+        "preset": preset_key,
+        "source_sha256": digest,
+        "settings": settings,
+        "transform": transform_config,
+        "look": look_config,
+    }
+    cache_key = hashlib.sha256(json.dumps(cache_inputs, sort_keys=True).encode()).hexdigest()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"{preset_key}-{cache_key}.glb"
+    metadata_path = output_path.with_suffix(".json")
+    with FileLock(output_dir / f".{cache_key}.lock"):
+        if output_path.is_file() and metadata_path.is_file():
+            try:
+                info = json.loads(metadata_path.read_text(encoding="utf-8"))
+                if info["cache_key"] == cache_key and info["sha256"] == sha256_file(output_path):
+                    if sha256_file(master_path) != digest:
+                        raise ValueError("The Master GLB changed during export. Build again.")
+                    return {**info, "path": str(output_path)}
+            except (OSError, KeyError, TypeError, json.JSONDecodeError):
+                pass
+
+        with tempfile.TemporaryDirectory(dir=output_dir, prefix=".preset-") as temp_dir:
+            candidate = Path(temp_dir) / output_path.name
+            info = generate_export_preset(
+                master_path, candidate, preset_key,
+                transform_config=transform_config,
+                look_config=look_config,
+                backend=settings["backend"],
+                target_error=settings["target_error"],
+                boundary_mode=settings["boundary_mode"],
+                preserve_uv_seams=settings["preserve_uv_seams"],
+            )
+            if sha256_file(master_path) != digest:
+                raise ValueError("The Master GLB changed during export. Build again.")
+            info.update(path=str(output_path), cache_key=cache_key, source_sha256=digest, export_settings=settings)
+            metadata = Path(temp_dir) / metadata_path.name
+            metadata.write_text(json.dumps(info), encoding="utf-8")
+            candidate.replace(output_path)
+            metadata.replace(metadata_path)
+            return info

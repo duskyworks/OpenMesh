@@ -337,6 +337,40 @@ def _build_uv_seam_protect_lock(positions: np.ndarray, uvs: np.ndarray | None) -
     return np.where(is_uv_seam_pos[pos_inv], MESHOPT_SIMPLIFY_VERTEX_PROTECT, 0).astype(np.uint8)
 
 
+def _remove_collapsed_face_pairs(
+    positions: np.ndarray, original: np.ndarray, simplified: np.ndarray,
+) -> np.ndarray:
+    """Remove newly coincident, opposite-facing triangles from a collapsed shell."""
+    position_rows = np.ascontiguousarray(positions).view(np.dtype((np.void, 12))).ravel()
+    _, position_ids = np.unique(position_rows, return_inverse=True)
+    faces = position_ids[simplified].reshape(-1, 3)
+    keys = np.sort(faces, axis=1)
+    _, first, inverse, counts = np.unique(
+        keys, axis=0, return_index=True, return_inverse=True, return_counts=True,
+    )
+    paired = (counts[inverse] == 2) & (keys[:, 0] != keys[:, 1]) & (keys[:, 1] != keys[:, 2])
+    a, b, c = faces.T
+    reverse = (a > b) ^ (a > c) ^ (b > c)
+    pair_ids = np.unique(inverse[paired & (reverse != reverse[first[inverse]])])
+    if not len(pair_ids):
+        return simplified
+
+    # Preserve coincident faces already present in the input. Only source
+    # triangles using the candidate pairs' positions can share their keys.
+    pair_keys = keys[first[pair_ids]]
+    pair_vertices = np.zeros(position_ids.max() + 1, dtype=bool)
+    pair_vertices[pair_keys] = True
+    source_faces = position_ids[original].reshape(-1, 3)
+    source_faces = np.sort(source_faces[pair_vertices[source_faces].all(axis=1)], axis=1)
+    combined = np.concatenate([pair_keys, source_faces])
+    _, inverse_keys = np.unique(combined, axis=0, return_inverse=True)
+    source_counts = np.bincount(inverse_keys[len(pair_keys):], minlength=len(combined))
+    removable = np.zeros(len(counts), dtype=bool)
+    removable[pair_ids] = source_counts[inverse_keys[:len(pair_keys)]] < 2
+    keep = ~removable[inverse]
+    return simplified.reshape(-1, 3)[keep].ravel() if np.any(keep) else simplified
+
+
 def _parse_glb(glb_bytes: bytes) -> tuple[dict[str, Any], bytes]:
     if len(glb_bytes) < 28:
         raise ValueError("GLB file is truncated")
@@ -613,7 +647,7 @@ def simplify_glb_with_meshoptimizer(
         if new_index_count < 3:
             simplified_indices = dedup_indices
             prim_error = 0.0
-            prim_notes.append("Meshoptimizer produced < 1 triangle under constraints; preserved input topology.")
+            prim_notes.append("Meshoptimizer kept a mesh section because its reduced geometry had no triangles.")
         else:
             simplified_indices = np.ascontiguousarray(dest_indices[:new_index_count], dtype=np.uint32)
             prim_error = float(result_error_c.value)
@@ -652,11 +686,13 @@ def simplify_glb_with_meshoptimizer(
                 simplified_indices = np.ascontiguousarray(perm_dest[:perm_count], dtype=np.uint32)
                 prim_error = float(perm_err_c.value)
 
+        if len(simplified_indices) < len(dedup_indices):
+            simplified_indices = _remove_collapsed_face_pairs(positions, dedup_indices, simplified_indices)
         max_result_error = max(max_result_error, prim_error)
         new_faces = len(simplified_indices) // 3
         if new_faces > int(prim_target_faces * 1.05):
             prim_notes.append(
-                f"Stopped at {new_faces:,} faces (vs {prim_target_faces:,} target) to respect target_error={opts.target_error:g} (achieved error={prim_error:.5f})."
+                f"One mesh section reached {new_faces:,} faces against a {prim_target_faces:,}-face budget."
             )
 
         # Optimize vertex cache and compact unused vertices across ALL attribute streams
@@ -803,6 +839,6 @@ def simplify_glb_with_meshoptimizer(
         "has_uvs": any_uvs,
         "lock_border": bool(opts.lock_border),
         "preserve_uv_seams": bool(opts.preserve_uv_seams),
-        "limitation": "; ".join(prim_notes) if prim_notes else None,
+        "limitation": " ".join(prim_notes) if prim_notes else None,
     }
     return out_glb, stats

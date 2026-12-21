@@ -13,7 +13,15 @@ from pathlib import Path
 from typing import Any
 
 from src.assets.alpha_material_fixer import repair_glb_transparency_file
-from src.assets.export_presets import EXPORT_PRESETS, generate_export_preset, look_config_to_refine_options
+from src.assets.export_presets import (
+    DEFAULT_MESHOPT_TARGET_ERROR,
+    DEFAULT_SIMPLIFICATION_BACKEND,
+    EXPORT_PRESETS,
+    BoundaryMode,
+    SimplificationBackend,
+    build_cached_export_preset,
+    look_config_to_refine_options,
+)
 from src.assets.glb_validator import GLBValidationError, build_quality_audit, validate_glb_file
 from src.assets.hard_surface_refiner import refine_hard_surface_glb
 from src.assets.intermediate_cache import (
@@ -2444,10 +2452,12 @@ class StudioManager:
         *,
         apply_transform: bool = True,
         apply_lookdev: bool = False,
-        backend: str | None = None,
+        backend: SimplificationBackend | None = None,
         target_error: float | None = None,
-        lock_border: bool = True,
+        lock_border: bool | None = None,
+        boundary_mode: BoundaryMode | None = None,
         preserve_uv_seams: bool = True,
+        source_sha256: str | None = None,
     ) -> dict[str, Any]:
         if preset_key not in EXPORT_PRESETS:
             raise ValueError(f"Unknown preset '{preset_key}'")
@@ -2455,25 +2465,43 @@ class StudioManager:
         if not job or not job.get("master_glb_path"):
             raise ValueError("Master GLB is not available for this job.")
         master_path = Path(job["master_glb_path"])
-        out_path = self.paths.assets_dir / job_id / f"{preset_key}.glb"
-        for p in (self.paths.assets_dir / job_id).glob(f"_export_{preset_key}_*.glb"):
-            p.unlink(missing_ok=True)
+        backend = backend or DEFAULT_SIMPLIFICATION_BACKEND
+        if backend == "meshoptimizer" and target_error is None:
+            target_error = DEFAULT_MESHOPT_TARGET_ERROR
+        if lock_border is not None and boundary_mode is not None:
+            raise ValueError("Specify either boundary mode or the legacy boundary lock.")
+        if boundary_mode is None:
+            boundary_mode = "adaptive" if lock_border is None else ("locked" if lock_border else "unlocked")
+        settings = {
+            "apply_transform": apply_transform,
+            "apply_lookdev": apply_lookdev,
+            "backend": backend,
+            "target_error": target_error,
+            "boundary_mode": boundary_mode,
+            "preserve_uv_seams": preserve_uv_seams,
+        }
         transform_row = self.db.get_job_transform(job_id) if apply_transform else None
         transform_cfg = transform_row.get("config") if transform_row else None
         look_row = self.db.get_job_look(job_id) if apply_lookdev else None
         look_cfg = look_row.get("config") if look_row else None
         info = await asyncio.to_thread(
-            generate_export_preset,
+            build_cached_export_preset,
             master_path,
-            out_path,
+            self.paths.assets_dir / job_id,
             preset_key,
+            source_sha256=source_sha256,
+            settings=settings,
             transform_config=transform_cfg,
             look_config=look_cfg,
-            backend=backend,
-            target_error=target_error,
-            lock_border=lock_border,
-            preserve_uv_seams=preserve_uv_seams,
         )
+        job = self.db.get_job(job_id)
+        if not job or not job.get("master_glb_path") or Path(job["master_glb_path"]) != master_path:
+            raise ValueError("The Master GLB changed during export. Build again.")
+        if (
+            (apply_transform and self.db.get_job_transform(job_id) != transform_row)
+            or (apply_lookdev and self.db.get_job_look(job_id) != look_row)
+        ):
+            raise ValueError("Bake settings changed during export. Build again.")
         derivatives = dict(job.get("derivatives") or {})
         derivatives[preset_key] = info
         updated = self.db.update_job(job_id, derivatives=derivatives)
@@ -2565,13 +2593,14 @@ class StudioManager:
         removed: list[str] = []
         for key in list(derivatives.keys()):
             info = derivatives.get(key) or {}
-            stale = (transform_changed and bool(info.get("includes_transform"))) or (
-                look_changed and (bool(info.get("includes_lookdev")) or key == "refined_materials")
+            settings = info.get("export_settings") or {}
+            stale = (transform_changed and (info.get("includes_transform") or settings.get("apply_transform"))) or (
+                look_changed and (info.get("includes_lookdev") or settings.get("apply_lookdev") or key == "refined_materials")
             )
             if not stale:
                 continue
             path_str = info.get("path")
-            if path_str:
+            if path_str and not info.get("cache_key"):
                 try:
                     Path(path_str).unlink(missing_ok=True)
                 except OSError:
@@ -2625,6 +2654,7 @@ class StudioManager:
         variant: str = "master",
         apply_transform: bool = False,
         apply_lookdev: bool = False,
+        preset_cache_key: str | None = None,
     ) -> tuple[Path, str]:
         job = self.db.get_job(job_id)
         if not job:
@@ -2643,6 +2673,14 @@ class StudioManager:
             raise ValueError(f"GLB variant '{variant}' not available")
 
         base_path = Path(glb_path_str)
+        if preset_cache_key is not None and (not deriv or deriv.get("cache_key") != preset_cache_key):
+            raise ValueError("This preset build changed. Refresh the asset to get the current build.")
+        if deriv and deriv.get("source_sha256"):
+            master_path = job.get("master_glb_path")
+            if not master_path or not Path(master_path).is_file() or (
+                await asyncio.to_thread(sha256_file, Path(master_path)) != deriv["source_sha256"]
+            ):
+                raise ValueError("The Master GLB changed. Build the preset again.")
         already_transformed = bool(deriv and deriv.get("includes_transform"))
         already_lookdev = bool(deriv and (deriv.get("includes_lookdev") or variant == "refined_materials"))
 
@@ -2803,9 +2841,15 @@ class StudioManager:
         glb_report = await asyncio.to_thread(validate_glb_file, master_path, require_textures=True)
 
         derivatives = dict(job.get("derivatives") or {})
+        # Preset artifacts are immutable for their source hash and build inputs.
+        for dkey, dinfo in list(derivatives.items()):
+            if dinfo.get("cache_key") and dinfo.get("source_sha256") != glb_report.sha256:
+                derivatives.pop(dkey)
         if include_derivatives:
             for dkey in list(derivatives.keys()):
                 dinfo = dict(derivatives.get(dkey) or {})
+                if dinfo.get("cache_key"):
+                    continue
                 dpath_str = dinfo.get("path")
                 if not dpath_str:
                     continue

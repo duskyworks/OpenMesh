@@ -174,8 +174,10 @@ class ExportPresetRequest(BaseModel):
     apply_lookdev: bool = False
     backend: Literal["pyfqmr", "meshoptimizer"] | None = None
     target_error: float | None = Field(default=None, ge=0.0001, le=1.0)
-    lock_border: bool = True
+    lock_border: bool | None = None
+    boundary_mode: Literal["adaptive", "locked", "unlocked"] | None = None
     preserve_uv_seams: bool = True
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 class JobTransformSaveRequest(BaseModel):

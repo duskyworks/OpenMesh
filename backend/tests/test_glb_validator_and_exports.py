@@ -11,6 +11,7 @@ import trimesh
 from PIL import Image
 
 from src.assets.export_presets import generate_export_preset
+from src.assets.meshopt_simplifier import MeshoptSimplifyOptions
 from src.assets.glb_validator import (
     CHUNK_BIN,
     CHUNK_JSON,
@@ -197,7 +198,7 @@ async def test_stale_derivative_invalidation_and_no_double_transform(tmp_path: P
 
     # Serving web_50k_1k with apply_transform=True must NOT double-transform it (serves base derivative directly)
     served_path, _ = await mgr.prepare_glb_for_serving("job1", variant="web_50k_1k", apply_transform=True)
-    assert served_path == job_dir / "web_50k_1k.glb"
+    assert served_path == Path(job["derivatives"]["web_50k_1k"]["path"])
 
     # Changing transform invalidates web_50k_1k (includes_transform=True) but keeps refined_hard_surface
     mgr.save_job_transform_and_invalidate(
@@ -207,8 +208,67 @@ async def test_stale_derivative_invalidation_and_no_double_transform(tmp_path: P
     job_after = db.get_job("job1")
     assert job_after is not None
     assert "web_50k_1k" not in job_after["derivatives"]
-    assert not (job_dir / "web_50k_1k.glb").exists()
+    assert served_path.exists()
     assert "refined_hard_surface" in job_after["derivatives"]
+
+
+@pytest.mark.asyncio
+async def test_export_cache_tracks_applied_options_and_source_bytes(tmp_path, monkeypatch):
+    from src.assets import export_presets
+    from src.config import StudioPaths
+    from src.runtime.manager import StudioManager
+
+    paths = StudioPaths.from_env(tmp_path / "data")
+    mgr = StudioManager(paths, tmp_path)
+    master = _build_textured_sphere_glb(tmp_path / "master.glb", tex_size=64, subdivisions=2)
+    mgr.db.create_job(
+        job_id="job1", status="COMPLETED", model="pixal3d", bg_mode="auto",
+        params={}, source_filename="test.png", source_image_path=str(tmp_path / "src.png"),
+    )
+    mgr.db.update_job("job1", master_glb_path=str(master))
+    original = master.read_bytes()
+    generate = export_presets.generate_export_preset
+    builds = []
+
+    def track_build(*args, **kwargs):
+        builds.append(kwargs)
+        return generate(*args, **kwargs)
+
+    monkeypatch.setattr(export_presets, "generate_export_preset", track_build)
+
+    async def build(**options):
+        job = await mgr.create_derivative_export("job1", "web_50k_1k", **options)
+        return job["derivatives"]["web_50k_1k"]
+
+    default = await build()
+    assert (await build())["cache_key"] == default["cache_key"]
+    assert len(builds) == 1
+    for options in (
+        {"target_error": 0.02}, {"backend": "pyfqmr"}, {"apply_transform": False},
+        {"apply_lookdev": True}, {"boundary_mode": "locked"}, {"preserve_uv_seams": False},
+    ):
+        changed = await build(**options)
+        assert changed["cache_key"] != default["cache_key"]
+        assert all(changed["export_settings"][key] == value for key, value in options.items())
+    assert len(builds) == 7
+    assert builds[1]["target_error"] == 0.02
+    assert builds[2]["backend"] == "pyfqmr"
+    assert builds[5]["boundary_mode"] == "locked"
+    assert master.read_bytes() == original
+    assert (await build())["cache_key"] == default["cache_key"]
+    assert len(builds) == 7
+
+    _build_textured_sphere_glb(master, tex_size=64, subdivisions=3)
+    with pytest.raises(ValueError, match="Master GLB changed"):
+        await mgr.prepare_glb_for_serving("job1", variant="web_50k_1k")
+    with pytest.raises(ValueError, match="Master GLB changed"):
+        await build(source_sha256=default["source_sha256"])
+    replacement = await build()
+    assert replacement["source_sha256"] != default["source_sha256"]
+    assert replacement["cache_key"] != default["cache_key"]
+    with pytest.raises(ValueError, match="preset build changed"):
+        await mgr.prepare_glb_for_serving("job1", variant="web_50k_1k", preset_cache_key=default["cache_key"])
+    assert len(builds) == 8
 
 
 def _build_uv_split_sphere_with_tangents(path: Path, *, subdivisions: int = 6, tex_size: int = 2048) -> Path:
@@ -344,4 +404,57 @@ def test_meshoptimizer_configurable_error_limit_and_pyfqmr_fallback(tmp_path: Pa
     py_info = generate_export_preset(master, py_out, "web_50k_1k", backend="pyfqmr")
     assert py_info["simplification_backend"] == "pyfqmr"
     assert py_info["target_met"] is True
+
+
+@pytest.mark.parametrize(
+    ("island_extent", "retry_succeeds", "expected_status"),
+    [(0.002, False, "simplified"), (0.2, True, "limited"), (0.2, False, "fallback")],
+)
+def test_export_component_guard_and_topology_retry(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    island_extent: float,
+    retry_succeeds: bool,
+    expected_status: str,
+) -> None:
+    from src.assets import export_presets
+
+    # Use real GLBs and topology analysis. Control only which mesh the
+    # simplifier returns so all retry outcomes are deterministic.
+    island = trimesh.creation.box(extents=[island_extent] * 3)
+    island.apply_translation([1.2, 0, 0])
+    master = tmp_path / "master.glb"
+    source = trimesh.util.concatenate([trimesh.creation.icosphere(subdivisions=6), island])
+    original = trimesh.exchange.gltf.export_glb(source, include_normals=True)
+    master.write_bytes(original)
+    reduced = trimesh.creation.icosphere(subdivisions=5)
+    first_pass = trimesh.exchange.gltf.export_glb(reduced, include_normals=True)
+    retry_mesh = trimesh.util.concatenate([
+        trimesh.creation.uv_sphere(count=[96, 150]), island,
+    ])
+    retry_glb = trimesh.exchange.gltf.export_glb(retry_mesh, include_normals=True)
+    budgets: list[int] = []
+
+    def simplify(path: Path, target: int, options: MeshoptSimplifyOptions) -> tuple[bytes, dict]:
+        assert path == master
+        assert options.target_error == 0.01
+        budgets.append(target)
+        return (retry_glb if len(budgets) > 1 and retry_succeeds else first_pass), {}
+
+    monkeypatch.setattr(export_presets, "simplify_glb_with_meshoptimizer", simplify)
+    output = tmp_path / "web.glb"
+    result = generate_export_preset(master, output, "web_50k_1k", backend="meshoptimizer", target_error=0.01)
+
+    assert result["simplification_status"] == expected_status
+    assert result["face_count"] == validate_glb_file(output, require_textures=False).face_count
+    assert master.read_bytes() == original
+    if expected_status == "simplified":
+        assert budgets == [50_000]
+        assert result["face_count"] == len(reduced.faces)
+    elif expected_status == "limited":
+        assert len(budgets) == 2 and budgets[1] > budgets[0]
+        assert result["face_count"] == len(retry_mesh.faces)
+    else:
+        assert budgets == sorted(set(budgets)) and len(budgets) == 3
+        assert result["face_count"] == len(source.faces)
 

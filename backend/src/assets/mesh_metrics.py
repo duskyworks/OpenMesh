@@ -218,6 +218,27 @@ def compute_mesh_quality_metrics(glb_path: Path, *, include_uv: bool = True) -> 
     graph = coo_matrix((np.ones(len(a), dtype=bool), (a, b)), shape=(len(welded_f),) * 2)
     component_count, labels = connected_components(graph.tocsr(), directed=False)
     component_faces = np.bincount(labels)
+    # Count debris independently of UV seams. Each fragment must satisfy all
+    # three limits: 96 faces, 2% of the scene diagonal, and 0.005% of its area.
+    micro_islands = 0
+    if component_count > 1:
+        component_areas = np.bincount(labels, weights=areas)
+        small_components = np.flatnonzero(
+            (component_faces <= 96) & (component_areas <= areas.sum() * 0.00005)
+        )
+        small_components = small_components[small_components != component_faces.argmax()]
+        if len(small_components):
+            slots = np.full(component_count, -1, dtype=np.intp)
+            slots[small_components] = np.arange(len(small_components))
+            face_slots = slots[labels]
+            small_faces = face_slots >= 0
+            triangle_vertices = welded_v[welded_f[small_faces]].reshape(-1, 3)
+            vertex_slots = np.repeat(face_slots[small_faces], 3)
+            lower = np.full((len(small_components), 3), np.inf)
+            upper = np.full_like(lower, -np.inf)
+            np.minimum.at(lower, vertex_slots, triangle_vertices)
+            np.maximum.at(upper, vertex_slots, triangle_vertices)
+            micro_islands = int(np.count_nonzero(np.linalg.norm(upper - lower, axis=1) <= diag * 0.02))
     interior_starts = group_starts[interior_mask]
     forward = edge_pairs[order, 0] < edge_pairs[order, 1]
     inconsistent_edges = int(np.count_nonzero(forward[interior_starts] == forward[interior_starts + 1]))
@@ -269,6 +290,7 @@ def compute_mesh_quality_metrics(glb_path: Path, *, include_uv: bool = True) -> 
             )
         ),
         "connected_components": int(component_count),
+        "micro_island_count": micro_islands,
         "largest_component_faces": int(component_faces.max(initial=0)),
         "non_manifold_edges": non_manifold_edges,
         "inconsistent_winding_edges": inconsistent_edges,
@@ -285,13 +307,29 @@ def compute_mesh_quality_metrics(glb_path: Path, *, include_uv: bool = True) -> 
     }
 
 
-def topology_regression(before: dict[str, Any], after: dict[str, Any]) -> str | None:
+def topology_regression(
+    before: dict[str, Any], after: dict[str, Any], *, ignore_micro_islands: bool = False,
+    allow_minor_boundaries: bool = False,
+) -> str | None:
     """Identify new openings while allowing existing open surfaces and material seams."""
-    if before["boundary_edges"] == 0 and after["boundary_edges"] > 0:
+    minor_opening = (
+        allow_minor_boundaries
+        and not after["severely_perforated"]
+        and after["boundary_components"] <= before["boundary_components"] + 1
+        and after["boundary_length_to_diagonal"] <= before["boundary_length_to_diagonal"] * 1.15 + 0.01
+    )
+    if before["boundary_edges"] == 0 and after["boundary_edges"] > 0 and not minor_opening:
         return "opened a mesh that previously had no open boundaries"
-    if after["connected_components"] < before["connected_components"]:
+    before_components = before["connected_components"]
+    after_components = after["connected_components"]
+    if ignore_micro_islands:
+        before_components -= before["micro_island_count"]
+        after_components -= after["micro_island_count"]
+    if after_components < before_components:
         return "removed or merged separate mesh components"
-    if before["watertight"] and not after["watertight"]:
+    if before["watertight"] and not after["watertight"] and (
+        not minor_opening or after["non_manifold_edges"] > 0
+    ):
         return "made a watertight mesh non-manifold"
     if before["boundary_edges"] == 0 and after["non_manifold_edges"] > max(
         before["non_manifold_edges"] + 16, before["non_manifold_edges"] * 2,

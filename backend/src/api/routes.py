@@ -635,7 +635,9 @@ async def export_preset_glb(
             backend=opts.backend,
             target_error=opts.target_error,
             lock_border=opts.lock_border,
+            boundary_mode=opts.boundary_mode,
             preserve_uv_seams=opts.preserve_uv_seams,
+            source_sha256=opts.source_sha256,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -703,6 +705,7 @@ async def download_glb(
     download: bool = Query(default=False),
     apply_transform: bool = Query(default=False),
     apply_lookdev: bool = Query(default=False),
+    preset_cache_key: str | None = Query(default=None),
     mgr: StudioManager = Depends(get_manager),
 ) -> FileResponse:
     try:
@@ -711,6 +714,7 @@ async def download_glb(
             variant=variant,
             apply_transform=apply_transform,
             apply_lookdev=apply_lookdev,
+            preset_cache_key=preset_cache_key,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
