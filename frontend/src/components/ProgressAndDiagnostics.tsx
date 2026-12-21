@@ -169,7 +169,7 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
         <div className="row-gap">
           <span className={embedded ? "section-heading" : "drawer-title"}>
             {displayJob
-              ? `${formatJobModel(displayJob.model)} · ${displayJob.stage}`
+              ? `${formatJobModel(displayJob.model)}, ${displayJob.stage}`
               : selectedWorker?.status_detail || runtime.status_detail || "Live Telemetry"}
           </span>
           {workers.length > 0 && (
@@ -204,26 +204,26 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
             </span>
           )}
           {displayJob?.cache_status && (
-            <span className="mono-xs muted-text">
+            <span className="meta-xs muted-text">
               Cache: {displayJob.cache_status.toLowerCase().replace(/_/g, " ")}
             </span>
           )}
           {displayJob?.sampler_step !== null && displayJob?.sampler_total_steps ? (
-            <span className="mono-xs">
+            <span className="meta-xs">
               Step {displayJob.sampler_step}/{displayJob.sampler_total_steps}
             </span>
           ) : null}
           {displayJob?.transfer_bytes_total &&
           ["PREPARING_MODELS", "TRANSFERRING_GLB"].includes(displayJob.status) ? (
-            <span className="mono-xs">
+            <span className="meta-xs">
               {formatBytes(displayJob.transfer_bytes_done)} / {formatBytes(displayJob.transfer_bytes_total)}
               {displayJob.transfer_speed_mbps ? ` (${displayJob.transfer_speed_mbps.toFixed(1)} MB/s)` : ""}
             </span>
           ) : null}
           {elapsedSec !== null && elapsedSec >= 0 && (
-            <span className="mono-xs muted-text">
+            <span className="meta-xs muted-text">
               Elapsed {formatDuration(elapsedSec)}
-              {isRunning && measuredEtaSec !== null ? ` · ETA ~${formatDuration(measuredEtaSec)}` : ""}
+              {isRunning && measuredEtaSec !== null ? `, ETA ~${formatDuration(measuredEtaSec)}` : ""}
             </span>
           )}
           {!embedded && (
@@ -275,7 +275,7 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
       <div className="diag-stats-row">
         <span>
           Upload:{" "}
-          <strong className="mono-xs">
+          <strong className="meta-xs">
             {settings.measured_upload_mbps !== null
               ? `${settings.measured_upload_mbps.toFixed(2)} MB/s`
               : "--"}
@@ -283,7 +283,7 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
         </span>
         <span>
           HF Ingress:{" "}
-          <strong className="mono-xs">
+          <strong className="meta-xs">
             {settings.measured_hf_download_mbps !== null
               ? `${settings.measured_hf_download_mbps.toFixed(2)} MB/s`
               : "--"}
@@ -291,7 +291,7 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
         </span>
         <span>
           Checkpoint Sync:{" "}
-          <strong className="mono-xs">
+          <strong className="meta-xs">
             {intermediateCache && intermediateCache.stage_count > 0
               ? `${intermediateCache.stage_count} stages (${intermediateCache.compression_ratio}x, ${intermediateCache.avg_transfer_speed_mbps ?? "--"} MB/s)`
               : "idle"}
@@ -299,9 +299,9 @@ export const ProgressAndDiagnostics: React.FC<Props> = ({
         </span>
         <span>
           {selectedWorker ? `${selectedWorker.worker_id}: ` : "Pool: "}
-          <strong className="mono-xs">
+          <strong className="meta-xs">
             {selectedWorker
-              ? `${selectedWorker.status} · ${(selectedWorker.session_ccu_attributed || 0).toFixed(3)} CU`
+              ? `${selectedWorker.status}, ${(selectedWorker.session_ccu_attributed || 0).toFixed(3)} CU`
               : runtime.status_detail || "--"}
           </strong>
         </span>

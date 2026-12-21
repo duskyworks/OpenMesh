@@ -199,7 +199,7 @@ export const SettingsPanel: React.FC<Props> = ({
 
           {gStatus.authenticated ? (
             <div className="row-between">
-              <span className="mono-xs muted-text">
+              <span className="meta-xs muted-text">
                 {gStatus.ccu_balance !== null ? `Balance: ${gStatus.ccu_balance.toFixed(2)} CU` : "Session authenticated"}
               </span>
               <button
@@ -267,11 +267,11 @@ export const SettingsPanel: React.FC<Props> = ({
           <div className="kv-list">
             <div className="kv-row">
               <span className="kv-label">Background Removal (BiRefNet)</span>
-              <span className="mono-xs">{preparation.cache.birefnet_cached ? "Cached (444 MB)" : "Missing"}</span>
+              <span className="meta-xs">{preparation.cache.birefnet_cached ? "Cached (444 MB)" : "Missing"}</span>
             </div>
             <div className="kv-row">
               <span className="kv-label">Remote Worker Package</span>
-              <span className="mono-xs">
+              <span className="meta-xs">
                 {preparation.cache.worker_bundle_cached
                   ? `Ready (${formatBytes(preparation.cache.worker_bundle_size_bytes)})`
                   : "Not built"}
@@ -369,7 +369,7 @@ export const SettingsPanel: React.FC<Props> = ({
                 Stage Checkpoints ({intermediateCache.compression_ratio}x)
               </span>
               <div className="inline-actions nowrap-group">
-                <strong className="mono-xs mono-num">{formatBytes(intermediateCache.total_bytes)}</strong>
+                <strong className="meta-xs numeric">{formatBytes(intermediateCache.total_bytes)}</strong>
                 <button
                   type="button"
                   className="btn btn-ghost btn-xs"
@@ -395,7 +395,7 @@ export const SettingsPanel: React.FC<Props> = ({
 
           <div className="kv-row">
             <span className="kv-label">Engine</span>
-            <code className="mono-xs">ComfyUI {comfyVersion}</code>
+            <code className="meta-xs">ComfyUI {comfyVersion}</code>
           </div>
         </section>
       </div>

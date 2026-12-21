@@ -24,7 +24,7 @@ export function formatAssetTitle(job: Pick<JobRecord, "id" | "display_name" | "s
   }
 
   const shortHex = job.id.replace(/-/g, "").slice(0, 6).toUpperCase();
-  return `${modelShortLabel(job.model)} · ${shortHex}`;
+  return `${modelShortLabel(job.model)}, ${shortHex}`;
 }
 
 export function formatShortCode(id: string): string {

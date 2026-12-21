@@ -386,7 +386,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                 ? `${activeWorkersCount} GPUs ${runtime.status === "ACTIVE_BUSY" ? "Busy" : "Ready"}`
                 : statusLabel[runtime.status] || runtime.status}
             </span>
-            {countdown && <span className="mono-xs muted-text">{countdown}</span>}
+            {countdown && <span className="meta-xs muted-text">{countdown}</span>}
             {hasBudgetWarning && (
               <AlertTriangle size={12} className="text-warn" aria-label="Soft CU warning active" />
             )}
@@ -511,7 +511,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                           >
                             {wExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                             <span className={`status-dot ${wDot}`} />
-                            <span className="mono-xs">{w.worker_id.replace("worker-", "W")}</span>
+                            <span className="meta-xs">{w.worker_id.replace("worker-", "W")}</span>
                             <span className="muted-xs">{w.gpu_type}</span>
                           </button>
 
@@ -522,10 +522,10 @@ export const RuntimeHeader: React.FC<Props> = ({
                               </span>
                             )}
                             {w.active_job_id && (
-                              <span className="mono-xs text-accent">{w.active_job_id.slice(0, 6)}</span>
+                              <span className="meta-xs text-accent">{w.active_job_id.slice(0, 6)}</span>
                             )}
                             {w.status === "ALLOCATION_LIMITED" && (
-                              <span className="mono-xs text-warn">Limit</span>
+                              <span className="meta-xs text-warn">Limit</span>
                             )}
                             {wActive ? (
                               <button
@@ -555,17 +555,17 @@ export const RuntimeHeader: React.FC<Props> = ({
                           <div className="worker-diag-drawer">
                             <div className="kv-row">
                               <span className="kv-label">Session</span>
-                              <span className="mono-xs">{w.session_name} · {w.status}</span>
+                              <span className="meta-xs">{w.session_name}, {w.status}</span>
                             </div>
                             <div className="kv-row">
                               <span className="kv-label">Attributed CU</span>
-                              <span className="mono-xs">{(w.session_ccu_attributed || 0).toFixed(3)} CU</span>
+                              <span className="meta-xs">{(w.session_ccu_attributed || 0).toFixed(3)} CU</span>
                             </div>
                             {w.vram_total_mb ? (
                               <div className="kv-row">
                                 <span className="kv-label">VRAM / Util</span>
-                                <span className="mono-xs">
-                                  {w.gpu_util_pct ?? 0}% · {((w.vram_used_mb ?? 0) / 1024).toFixed(1)}/
+                                <span className="meta-xs">
+                                  {w.gpu_util_pct ?? 0}%, {((w.vram_used_mb ?? 0) / 1024).toFixed(1)}/
                                   {(w.vram_total_mb / 1024).toFixed(1)} GB
                                 </span>
                               </div>
@@ -601,15 +601,15 @@ export const RuntimeHeader: React.FC<Props> = ({
                       <span className="kv-label">
                         <Cpu size={12} /> GPU / VRAM
                       </span>
-                      <span className="mono-xs">
-                        {runtime.gpu_util_pct ?? 0}% · {((runtime.vram_used_mb ?? 0) / 1024).toFixed(1)}/
+                      <span className="meta-xs">
+                        {runtime.gpu_util_pct ?? 0}%, {((runtime.vram_used_mb ?? 0) / 1024).toFixed(1)}/
                         {(runtime.vram_total_mb / 1024).toFixed(1)} GB
                       </span>
                     </div>
                     {runtime.ram_total_mb ? (
                       <div className="kv-row">
                         <span className="kv-label">System RAM</span>
-                        <span className="mono-xs">
+                        <span className="meta-xs">
                           {((runtime.ram_used_mb ?? 0) / 1024).toFixed(1)}/
                           {(runtime.ram_total_mb / 1024).toFixed(0)} GB
                         </span>
@@ -620,7 +620,7 @@ export const RuntimeHeader: React.FC<Props> = ({
 
                 <div className="kv-row">
                   <span className="kv-label">Colab Balance</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {runtime.ccu_balance !== null ? `${runtime.ccu_balance.toFixed(2)} CU` : "--"}
                     {runtime.ccu_burn_rate_per_hour !== null
                       ? ` (${runtime.ccu_burn_rate_per_hour.toFixed(2)}/hr)`
@@ -632,7 +632,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                     Session CU
                     {runtime.session_ccu_source === "estimated" && isConnected ? " (est.)" : ""}
                   </span>
-                  <span className={`mono-xs ${hasBudgetWarning ? "text-warn" : ""}`}>
+                  <span className={`meta-xs ${hasBudgetWarning ? "text-warn" : ""}`}>
                     {sessionCu.toFixed(2)} CU
                     {isAgentVerification && runtime.agent_budget_cap
                       ? ` / ${runtime.agent_budget_cap.toFixed(1)} CU`
@@ -646,7 +646,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                 <div className="kv-row">
                   <span className="kv-label">Cumulative CU</span>
                   <div className="inline-actions">
-                    <span className="mono-xs">
+                    <span className="meta-xs">
                       {cumulativeCu.toFixed(2)} CU
                       {!isAgentVerification &&
                       settings.ccu_cap_enabled &&
@@ -691,7 +691,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                       <Clock size={12} /> Idle Stop
                     </span>
                     <div className="inline-actions">
-                      <span className="mono-xs">{countdown}</span>
+                      <span className="meta-xs">{countdown}</span>
                       <button type="button" className="btn btn-ghost btn-xs" onClick={handleExtend}>
                         <RefreshCw size={11} /> Extend
                       </button>
@@ -785,7 +785,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                       }}
                       aria-label="Soft CU warning threshold"
                     />
-                    <span className="mono-xs muted-text">CU</span>
+                    <span className="meta-xs muted-text">CU</span>
                   </div>
                 </div>
 
@@ -822,7 +822,7 @@ export const RuntimeHeader: React.FC<Props> = ({
                       }}
                       aria-label="Optional strict CU cap"
                     />
-                    <span className="mono-xs muted-text">CU</span>
+                    <span className="meta-xs muted-text">CU</span>
                   </div>
                 </div>
 
@@ -842,10 +842,10 @@ export const RuntimeHeader: React.FC<Props> = ({
                 {intermediateCache && (
                   <div className="kv-row">
                     <span className="kv-label">
-                      {intermediateCache.stage_count} stages · {intermediateCache.compression_ratio}x
+                      {intermediateCache.stage_count} stages, {intermediateCache.compression_ratio}x
                     </span>
                     <div className="inline-actions">
-                      <span className="mono-xs">
+                      <span className="meta-xs">
                         {(intermediateCache.total_bytes / 1_000_000).toFixed(1)} MB
                       </span>
                       <button

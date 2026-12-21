@@ -372,7 +372,7 @@ export const ComputePanel: React.FC<Props> = ({
                       >
                         {wExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         <span className={`status-dot ${wDot}`} />
-                        <span className="mono-xs">{w.worker_id.replace("worker-", "Worker ")}</span>
+                        <span className="meta-xs">{w.worker_id.replace("worker-", "Worker ")}</span>
                         <span className="muted-xs">{w.gpu_type}</span>
                       </button>
 
@@ -409,19 +409,19 @@ export const ComputePanel: React.FC<Props> = ({
                       <div className="worker-diag-drawer">
                         <div className="kv-row">
                           <span className="kv-label">Session</span>
-                          <span className="mono-xs">
-                            {w.session_name} · {w.status}
+                          <span className="meta-xs">
+                            {w.session_name}, {w.status}
                           </span>
                         </div>
                         <div className="kv-row">
                           <span className="kv-label">Attributed CU</span>
-                          <span className="mono-xs mono-num">{(w.session_ccu_attributed || 0).toFixed(3)} CU</span>
+                          <span className="meta-xs numeric">{(w.session_ccu_attributed || 0).toFixed(3)} CU</span>
                         </div>
                         <div className="kv-row">
                           <span className="kv-label">VRAM / Util</span>
-                          <span className="mono-xs mono-num">
+                          <span className="meta-xs numeric">
                             {wActive && w.vram_total_mb
-                              ? `${w.gpu_util_pct ?? 0}% · ${((w.vram_used_mb ?? 0) / 1024).toFixed(1)}/${(w.vram_total_mb / 1024).toFixed(1)} GB`
+                              ? `${w.gpu_util_pct ?? 0}%, ${((w.vram_used_mb ?? 0) / 1024).toFixed(1)}/${(w.vram_total_mb / 1024).toFixed(1)} GB`
                               : "Offline"}
                           </span>
                         </div>
@@ -455,15 +455,15 @@ export const ComputePanel: React.FC<Props> = ({
           <div className="kv-list">
             <div className="kv-row">
               <span className="kv-label">Active GPU / VRAM</span>
-              <span className="mono-xs mono-num">
+              <span className="meta-xs numeric">
                 {isConnected && runtime.vram_total_mb
-                  ? `${runtime.gpu_util_pct ?? 0}% · ${((runtime.vram_used_mb ?? 0) / 1024).toFixed(1)}/${(runtime.vram_total_mb / 1024).toFixed(1)} GB`
+                  ? `${runtime.gpu_util_pct ?? 0}%, ${((runtime.vram_used_mb ?? 0) / 1024).toFixed(1)}/${(runtime.vram_total_mb / 1024).toFixed(1)} GB`
                   : "Offline"}
               </span>
             </div>
             <div className="kv-row">
               <span className="kv-label">Colab Balance</span>
-              <span className="mono-xs mono-num">
+              <span className="meta-xs numeric">
                 {runtime.ccu_balance !== null ? `${runtime.ccu_balance.toFixed(2)} CU` : "--"}
                 {runtime.ccu_burn_rate_per_hour !== null ? ` (${runtime.ccu_burn_rate_per_hour.toFixed(2)}/hr)` : ""}
               </span>
@@ -472,14 +472,14 @@ export const ComputePanel: React.FC<Props> = ({
               <span className="kv-label">
                 Session Usage{runtime.session_ccu_source === "estimated" && isConnected ? " (est.)" : ""}
               </span>
-              <span className={`mono-xs mono-num ${hasBudgetWarning ? "text-warn" : ""}`}>
+              <span className={`meta-xs numeric ${hasBudgetWarning ? "text-warn" : ""}`}>
                 {sessionCu.toFixed(2)} CU
               </span>
             </div>
             <div className="kv-row">
               <span className="kv-label">Cumulative Tracked</span>
               <div className="inline-actions">
-                <span className="mono-xs mono-num">{cumulativeCu.toFixed(2)} CU</span>
+                <span className="meta-xs numeric">{cumulativeCu.toFixed(2)} CU</span>
                 <button
                   type="button"
                   className="om-icon-btn"
@@ -507,7 +507,7 @@ export const ComputePanel: React.FC<Props> = ({
                   <Clock size={12} aria-hidden="true" /> Idle stop countdown
                 </span>
                 <div className="inline-actions">
-                  <span className="mono-xs mono-num">{countdown}</span>
+                  <span className="meta-xs numeric">{countdown}</span>
                   <button type="button" className="btn btn-ghost btn-xs" onClick={() => void handleExtend()}>
                     Extend
                   </button>
@@ -590,7 +590,7 @@ export const ComputePanel: React.FC<Props> = ({
                   }}
                   aria-label="Soft CU warning threshold"
                 />
-                <span className="mono-xs muted-text">CU</span>
+                <span className="meta-xs muted-text">CU</span>
               </div>
             </div>
 
@@ -624,7 +624,7 @@ export const ComputePanel: React.FC<Props> = ({
                   }}
                   aria-label="Optional strict CU cap"
                 />
-                <span className="mono-xs muted-text">CU</span>
+                <span className="meta-xs muted-text">CU</span>
               </div>
             </div>
           </DisclosureSection>
@@ -635,27 +635,27 @@ export const ComputePanel: React.FC<Props> = ({
           <div className="kv-list">
             <div className="kv-row">
               <span className="kv-label">Upload Speed</span>
-              <span className="mono-xs mono-num">
+              <span className="meta-xs numeric">
                 {settings.measured_upload_mbps !== null ? `${settings.measured_upload_mbps.toFixed(2)} MB/s` : "--"}
               </span>
             </div>
             <div className="kv-row">
               <span className="kv-label">HF Ingress</span>
-              <span className="mono-xs mono-num">
+              <span className="meta-xs numeric">
                 {settings.measured_hf_download_mbps !== null ? `${settings.measured_hf_download_mbps.toFixed(2)} MB/s` : "--"}
               </span>
             </div>
             <div className="kv-row">
               <span className="kv-label">Checkpoint Sync</span>
-              <span className="mono-xs mono-num">
+              <span className="meta-xs numeric">
                 {intermediateCache && intermediateCache.stage_count > 0
-                  ? `${intermediateCache.stage_count} stages · ${intermediateCache.compression_ratio}x`
+                  ? `${intermediateCache.stage_count} stages, ${intermediateCache.compression_ratio}x`
                   : "Idle"}
               </span>
             </div>
             <div className="kv-row">
               <span className="kv-label">Active Job</span>
-              <span className="mono-xs">
+              <span className="meta-xs">
                 {activeJobRef ? activeJobRef.stage : "None"}
               </span>
             </div>

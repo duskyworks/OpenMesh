@@ -36,10 +36,9 @@
   --color-accent-tint: rgba(242, 187, 141, 0.14);
   --color-accent-border: rgba(242, 187, 141, 0.42);
 
-  /* Typography — Swiss Architectural + Telemetry Mono */
+  /* Typography — Swiss Architectural */
   --font-heading: "Sofia Sans SemiCondensed", "Sofia Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "Sofia Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Sometype Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --text-xs: 12px;
   --text-sm: 13px;

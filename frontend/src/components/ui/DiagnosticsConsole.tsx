@@ -40,6 +40,16 @@ interface Props {
 
 type LogFilter = "all" | "error" | "warn" | "info" | "comfyui" | "transfer";
 const EMPTY_LOGS: JobEventLog[] = [];
+
+function formatLogMessage(message: string): string {
+  return message
+    .split("\n")
+    .filter((line) => !/^[\s\u2500-\u257f+|=-]{6,}$/.test(line) || !line.trim())
+    .map((line) => line
+      .replace(/^\s*[\u2500-\u257f]+\s*|\s*[\u2500-\u257f]+\s*$/g, "")
+      .replace(/\s*[\u2500-\u257f\u00b7]+\s*/g, ", "))
+    .join("\n");
+}
 const ALLOCATION_DISMISSALS = "openmesh.dismissedAllocationIssues";
 
 function workerIssue(worker: WorkerState) {
@@ -351,7 +361,7 @@ export const DiagnosticsConsole: React.FC<Props> = ({
           aria-valuemax={480}
           aria-valuenow={height}
           tabIndex={0}
-          title="Drag to resize · Double-click to reset height"
+          title="Drag to resize. Double-click to reset height"
           onPointerDown={(e) => {
             e.preventDefault();
             startYRef.current = e.clientY;
@@ -393,7 +403,7 @@ export const DiagnosticsConsole: React.FC<Props> = ({
           <span className="console-sep" aria-hidden="true" />
 
           <span className="console-summary-text">
-            {displayJob ? `${activeJobLabel} · ${displayJob.stage}` : runtime.status_detail || "Idle"}
+            {displayJob ? `${activeJobLabel}, ${displayJob.stage}` : runtime.status_detail || "Idle"}
           </span>
 
           {issueText && (
@@ -406,20 +416,20 @@ export const DiagnosticsConsole: React.FC<Props> = ({
 
         <div className="console-rail-right">
           {displayJob?.sampler_step !== null && displayJob?.sampler_total_steps ? (
-            <span className="mono-xs">
+            <span className="meta-xs">
               Step {displayJob.sampler_step}/{displayJob.sampler_total_steps}
             </span>
           ) : null}
           {elapsedSec !== null && elapsedSec >= 0 && (
-            <span className="mono-xs muted-text">
+            <span className="meta-xs muted-text">
               {formatDuration(elapsedSec)}
-              {isRunning && measuredEtaSec !== null ? ` · ETA ${formatDuration(measuredEtaSec)}` : ""}
+              {isRunning && measuredEtaSec !== null ? `, ETA ${formatDuration(measuredEtaSec)}` : ""}
             </span>
           )}
-          <span className="mono-xs muted-text">
+          <span className="meta-xs muted-text">
             Up {settings.measured_upload_mbps !== null ? `${settings.measured_upload_mbps.toFixed(1)} MB/s` : "--"}
           </span>
-          <span className="mono-xs muted-text">
+          <span className="meta-xs muted-text">
             HF {settings.measured_hf_download_mbps !== null ? `${settings.measured_hf_download_mbps.toFixed(1)} MB/s` : "--"}
           </span>
         </div>
@@ -596,24 +606,24 @@ export const DiagnosticsConsole: React.FC<Props> = ({
                   <span className="log-ts">{new Date(ev.created_at * 1000).toLocaleTimeString()}</span>
                   <span className="log-lvl">{ev.level.toUpperCase()}</span>
                   <span className="log-type">{ev.event_type}</span>
-                  <span className="log-msg">{ev.message}</span>
+                  <span className="log-msg">{formatLogMessage(ev.message)}</span>
                 </div>
               ))
             )}
           </div>
 
           <div className="console-foot">
-            <span className="mono-xs muted-text">
+            <span className="meta-xs muted-text">
               {currentLogs && (!logError || logs.length > 0) ? `${filteredLogs.length} / ${logs.length} events` : "—"}
             </span>
             {displayJob?.transfer_bytes_total &&
             ["PREPARING_MODELS", "TRANSFERRING_GLB"].includes(displayJob.status) ? (
-              <span className="mono-xs">
+              <span className="meta-xs">
                 Transfer {formatBytes(displayJob.transfer_bytes_done)} / {formatBytes(displayJob.transfer_bytes_total)}
                 {displayJob.transfer_speed_mbps ? ` (${displayJob.transfer_speed_mbps.toFixed(1)} MB/s)` : ""}
               </span>
             ) : null}
-            <span className="mono-xs muted-text">
+            <span className="meta-xs muted-text">
               Checkpoints:{" "}
               {intermediateCache && intermediateCache.stage_count > 0
                 ? `${intermediateCache.stage_count} stages (${intermediateCache.compression_ratio}x)`

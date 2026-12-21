@@ -33,12 +33,11 @@ typography:
     fontSize: "13px"
     fontWeight: 500
     lineHeight: 1.4
-  label-mono:
-    fontFamily: "\"Sometype Mono\", monospace"
+  metadata:
+    fontFamily: "\"Sofia Sans\", sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.4
-    fontFeature: "tnum"
 rounded:
   xs: "2px"
   sm: "4px"
@@ -90,7 +89,7 @@ components:
 
 - **Jade (`#73c7b2`) vs. Amber (`#f2bb8d`)**: Jade is reserved for primary actions, active navigation, and primary creation/export flows. Amber (`#f2bb8d` / `#3d2e21` `--color-accent-dark`) provides restrained secondary-accent feedback for **comparison** (`.compare-split-handle`, `.compare-split-knob`, `.compare-pill-*`, active Compare button), **favorites** (`.lib-fav-btn.active`, Favorites filter pill, default-preset star `.is-fav-active`), **surface selection** (active `Pick 3D Surface` button, `Picked Surface` readout, active surface mask pill), and **selected telemetry** (`.variant-hud-pill`, active telemetry button, mesh telemetry highlight).
 - **Purposeful Motion**: Panels, Console, workspaces, and dialogs enter in `260ms` and exit in `160ms` with `--ease-surface`; the loaded GLB reveals in `300ms`. Reduced motion uses `140ms` opacity feedback for these transitions and removes spatial travel. Control color feedback remains short. Dock transitions hold the existing canvas at its proportions until the WebGL resize can run once at the boundary.
-- **Local Fonts (`frontend/public/fonts/fonts.css`)**: `Sofia Sans SemiCondensed` headings/nav, `Sofia Sans` UI copy (`13px`–`14px`), `Sometype Mono` (`tabular-nums`, `12px`) for dimensions, transforms, `ScrubField` values, byte metrics, and logs.
+- **Local Fonts (`frontend/public/fonts/fonts.css`)**: `Sofia Sans SemiCondensed` headings/nav, `Sofia Sans` UI copy (`13px`–`14px`), `Sofia Sans` (`12px`) for metadata and logs. Use `tabular-nums` for aligned counts, telemetry, and scrubbable values.
 - **Tactile Instruments**: Drag-scrubbable `ScrubField` wells, `role="switch"` `StudioToggle` switches, 3D-lit sphere light-rig swatches, interactive `compare-split-handle`, `NotificationStack` alerts, and `DisclosureSection` progressive disclosure.
 
 ## Shared Primitives & Accessibility Rules

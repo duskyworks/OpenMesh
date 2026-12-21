@@ -7,6 +7,7 @@ import type {
   CollectionRecord,
   CompareReport,
   ExecutionMode,
+  ExportSettings,
   GenerationParams,
   GenerationPresetRecord,
   GoogleAuthStatus,
@@ -271,13 +272,9 @@ export const studioApi = {
   exportPreset: (
     jobId: string,
     presetKey: string,
-    options?: {
-      apply_transform?: boolean;
-      apply_lookdev?: boolean;
-      backend?: "meshoptimizer" | "pyfqmr";
-      target_error?: number;
+    options?: Partial<ExportSettings> & {
       lock_border?: boolean;
-      preserve_uv_seams?: boolean;
+      source_sha256?: string;
     }
   ) =>
     apiJson<JobRecord>(`/api/jobs/${jobId}/export/${presetKey}`, {

@@ -1111,7 +1111,6 @@ export const App: React.FC = () => {
             setActiveWorkspace("library");
           }}
           onRefresh={refresh}
-          onError={setToastError}
         />
       </ExportDialog>
 

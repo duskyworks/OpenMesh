@@ -458,7 +458,7 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
     if (report?.mesh_metrics?.severely_perforated && !warnings.some((warning) => warning.includes("open edges"))) {
       warnings.push(`Widespread openings (${report.mesh_metrics.boundary_edges.toLocaleString()} open edges).`);
     }
-    if (profile === "hard_surface") warnings.push(`Hard Surface · ${HARD_SURFACE_STATUS}`);
+    if (profile === "hard_surface") warnings.push(`Hard Surface: ${HARD_SURFACE_STATUS}`);
     const texture = report?.verified_textures?.find((map) => map.slot === "base_color");
     const faces = report?.final_glb_faces ?? j.metrics?.glb_report?.face_count;
     const col = j.collection_id ? collectionMap.get(j.collection_id) : undefined;
@@ -781,7 +781,7 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
       {/* Consolidated 2-Group Gallery Toolbar */}
       <div className="lib-toolbar-unified">
         <div className="lib-toolbar-group">
-          <span className="mono-xs muted-text nowrap">
+          <span className="meta-xs muted-text nowrap">
             {filteredJobs.length} {filteredJobs.length === 1 ? "asset" : "assets"}
           </span>
 
@@ -1061,7 +1061,7 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
       {/* Storage Usage Footer + Cleanup */}
       <div className="lib-footer">
         <div className="row-between">
-          <span className="mono-xs muted-text">
+          <span className="meta-xs muted-text">
             {storage ? `${formatBytes(storage.total_bytes)} total storage` : storageLoading ? "Measuring storage…" : "Storage unavailable"}
           </span>
           {storage && storage.failed_cancelled_count > 0 && (
@@ -1128,7 +1128,7 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
         <div className="modal-backdrop" role="dialog" aria-modal="true">
           <div className="modal-card modal-compact">
             <div className="modal-header">
-              <span>Job Error · {getJobDisplayName(errorModalJob)}</span>
+              <span>Job error for {getJobDisplayName(errorModalJob)}</span>
               <button
                 type="button"
                 className="icon-btn-xs"
@@ -1140,14 +1140,14 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
             <div className="modal-body">
               <div className="kv-row">
                 <span className="kv-label">Status / Stage</span>
-                <span className="mono-xs">
-                  {errorModalJob.status} · {errorModalJob.stage}
+                <span className="meta-xs">
+                  {errorModalJob.status}, {errorModalJob.stage}
                 </span>
               </div>
               {errorModalJob.error_code && (
                 <div className="kv-row">
                   <span className="kv-label">Error Code</span>
-                  <span className="mono-xs text-err">{errorModalJob.error_code}</span>
+                  <span className="meta-xs text-err">{errorModalJob.error_code}</span>
                 </div>
               )}
               <div className="alert-error-sm">
@@ -1196,23 +1196,23 @@ export const AssetLibraryDrawer: React.FC<Props> = ({
               <div className="telemetry-kv-grid">
                 <div className="kv-row">
                   <span className="kv-label">Face Delta</span>
-                  <span className="mono-xs">{compareState.report.deltas.face_count_delta}</span>
+                  <span className="meta-xs">{compareState.report.deltas.face_count_delta}</span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">Flatness Improvement</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {compareState.report.deltas.flatness_improvement_deg.toFixed(3)}°
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">p95 Surface Deviation</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {(compareState.report.deltas.p95_surface_distance_ratio * 100).toFixed(3)}%
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">UV Utilization Δ</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {compareState.report.deltas.uv_utilization_delta_pct.toFixed(2)}%
                   </span>
                 </div>

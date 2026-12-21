@@ -33,12 +33,11 @@ typography:
     fontSize: "13px"
     fontWeight: 500
     lineHeight: 1.4
-  label-mono:
-    fontFamily: "\"Sometype Mono\", monospace"
+  metadata:
+    fontFamily: "\"Sofia Sans\", sans-serif"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.4
-    fontFeature: "tnum"
 rounded:
   xs: "2px"
   sm: "4px"
@@ -80,8 +79,8 @@ components:
 <!-- impeccable:design-map -->
 Name: OpenMesh Studio
 Colors: primary: jade-primary #73c7b2; secondary: amber-accent #f2bb8d; neutral: graphite-viewport #101112; primary: jade-light #adcfc6; primary: jade-deep #2c4c44; neutral: graphite-panel #18191b (+8 more in the sidecar)
-Fonts: Sofia Sans SemiCondensed (heading); Sofia Sans (body, control); Sometype Mono (label-mono)
-Type sizes: heading 15px, body 14px, control 13px, label-mono 12px
+Fonts: Sofia Sans SemiCondensed (heading); Sofia Sans (body, control); Sofia Sans (metadata)
+Type sizes: heading 15px, body 14px, control 13px, metadata 12px
 Spacing: space-1 4px, space-2 8px, space-3 12px, space-4 16px, space-5 20px, space-6 24px
 Radius: xs 2px, sm 4px, md 6px
 Components (10): Shared primitives, Focus, Hit areas, Responsive, Esc order, Workspace Top Bar, Primary Button, Secondary Button, ScrubField Slider, Bottom Diagnostics Console

@@ -1,4 +1,4 @@
-﻿import React from "react";
+﻿import React, { useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useEscapeKey } from "../../hooks/useEscapeKey";
 import { useExitPresence } from "../../hooks/useExitPresence";
@@ -20,13 +20,22 @@ export const ExportDialog: React.FC<Props> = ({
 }) => {
   useEscapeKey(open, onClose);
 
-  const { present, exitClass, exitProps } = useExitPresence(open);
-  if (!present) return null;
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    closeButton.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [open]);
 
+  const { present, exitClass, exitProps } = useExitPresence(open);
   return (
     <div
       className={`modal-backdrop${exitClass}`}
       {...exitProps}
+      hidden={!present}
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -37,6 +46,17 @@ export const ExportDialog: React.FC<Props> = ({
         role="dialog"
         aria-modal={open || undefined}
         aria-labelledby="export-dialog-title"
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), a[href], select:not(:disabled)",
+          );
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (document.activeElement !== (event.shiftKey ? first : last)) return;
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }}
       >
         <header className="om-dialog-head">
           <div>
@@ -44,6 +64,7 @@ export const ExportDialog: React.FC<Props> = ({
             {subtitle && <p className="om-dialog-subtitle">{subtitle}</p>}
           </div>
           <button
+            ref={closeButton}
             type="button"
             className="om-icon-btn"
             onClick={onClose}

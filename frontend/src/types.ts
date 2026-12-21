@@ -382,6 +382,16 @@ export interface QualityReport {
 }
 
 export type SimplificationBackend = "meshoptimizer" | "pyfqmr";
+export type BoundaryMode = "adaptive" | "locked" | "unlocked";
+export interface ExportSettings {
+  backend: SimplificationBackend;
+  target_error: number | null;
+  boundary_mode: BoundaryMode;
+  apply_transform: boolean;
+  apply_lookdev: boolean;
+  preserve_uv_seams: boolean;
+}
+export type SimplificationStatus = "simplified" | "limited" | "already_at_target" | "unchanged" | "fallback";
 
 export interface DerivativeInfo {
   preset: string;
@@ -390,9 +400,11 @@ export interface DerivativeInfo {
   face_count: number;
   vertex_count: number;
   max_texture_width: number;
+  max_texture_height?: number;
   pbr_maps: string[];
   target_faces?: number;
   target_met?: boolean;
+  simplification_status?: SimplificationStatus;
   decimation_limitation?: string | null;
   has_normals?: boolean;
   has_tangents?: boolean;
@@ -401,6 +413,14 @@ export interface DerivativeInfo {
   simplification_backend?: SimplificationBackend;
   target_error?: number | null;
   result_error?: number | null;
+  cache_key?: string;
+  source_sha256?: string;
+  export_settings?: ExportSettings;
+  applied_backend?: SimplificationBackend | null;
+  applied_target_error?: number | null;
+  applied_lock_border?: boolean | null;
+  applied_face_budget?: number | null;
+  reason_code?: string | null;
   accepted?: boolean;
   rejection_reason?: string | null;
   stats?: {
@@ -477,6 +497,7 @@ export interface JobRecord {
       face_count: number;
       vertex_count: number;
       max_texture_width: number;
+      max_texture_height?: number;
       pbr_maps: string[];
     };
   };

@@ -340,7 +340,7 @@ export const TransformPanel: React.FC<Props> = ({
         <div className="look-group">
           <div className="row-between">
             <div className="look-group-title">Viewport Gizmo</div>
-            <span className="mono-xs muted-text">W / E / R</span>
+            <span className="meta-xs muted-text">W / E / R</span>
           </div>
           <SegmentedControl<TransformGizmoMode>
             compact
@@ -442,7 +442,7 @@ export const TransformPanel: React.FC<Props> = ({
         <div className="look-group">
           <div className="row-between">
             <div className="look-group-title">Dimensions (m)</div>
-            <span className="mono-xs muted-text">W × H × D</span>
+            <span className="meta-xs muted-text">W × H × D</span>
           </div>
           <div className="xyz-grid">
             {(["W", "H", "D"] as const).map((label, idx) => (

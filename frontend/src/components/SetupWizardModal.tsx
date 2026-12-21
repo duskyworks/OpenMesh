@@ -125,7 +125,7 @@ export const SetupWizardModal: React.FC<Props> = ({
           <div>
             <h2>OpenMesh Studio Setup & Cache</h2>
             <p className="muted-sm">
-              Pinned Engine: Native Headless ComfyUI <code>{comfyVersion}</code> • BF16 Pipeline
+              Pinned Engine: Native Headless ComfyUI <code>{comfyVersion}</code>, BF16 Pipeline
             </p>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="Close setup">
@@ -288,7 +288,7 @@ export const SetupWizardModal: React.FC<Props> = ({
                   {preparation.bytes_total > 0 && (
                     <span>
                       {formatBytes(preparation.bytes_done)} / {formatBytes(preparation.bytes_total)}
-                      {preparation.speed_mbps > 0 ? ` • ${preparation.speed_mbps.toFixed(1)} MB/s` : ""}
+                      {preparation.speed_mbps > 0 ? `, ${preparation.speed_mbps.toFixed(1)} MB/s` : ""}
                     </span>
                   )}
                 </div>
@@ -326,7 +326,7 @@ export const SetupWizardModal: React.FC<Props> = ({
                 {preparation.cache.worker_bundle_cached
                   ? formatBytes(preparation.cache.worker_bundle_size_bytes)
                   : "not built"}{" "}
-                • Local 3D mirror: {formatBytes(preparation.cache.mirrored_bytes)}
+                Local 3D mirror: {formatBytes(preparation.cache.mirrored_bytes)}
               </span>
             </div>
           </section>

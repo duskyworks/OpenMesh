@@ -87,7 +87,7 @@ export const RightInspector: React.FC<Props> = ({
           aria-valuemax={MAX_WIDTH}
           aria-valuenow={width}
           tabIndex={0}
-          title="Drag to resize · Double-click to reset width"
+          title="Drag to resize. Double-click to reset width"
           onPointerDown={(e) => {
             e.preventDefault();
             startXRef.current = e.clientX;
@@ -115,7 +115,7 @@ export const RightInspector: React.FC<Props> = ({
             {subtitle && <span className="panel-subtitle">{subtitle}</span>}
           </div>
           <div className="panel-head-meta">
-            <span className="mono-xs muted-text desktop-only-dim">{width} px</span>
+            <span className="meta-xs muted-text desktop-only-dim">{width} px</span>
             <button
               type="button"
               className="om-icon-btn"

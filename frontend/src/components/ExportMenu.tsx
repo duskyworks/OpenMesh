@@ -106,7 +106,7 @@ export const ExportMenu: React.FC<Props> = ({
         <div className="popover-menu export-popover" role="dialog" aria-label="Export GLB">
           <div className="popover-header">
             <span className="popover-title">Export Asset</span>
-            <span className="mono-xs muted-text">{job.source_filename}</span>
+            <span className="meta-xs muted-text">{job.source_filename}</span>
           </div>
 
           <div className="export-options-bar">
@@ -175,8 +175,8 @@ export const ExportMenu: React.FC<Props> = ({
                 {activeVariant === "master" ? <Check size={12} /> : <RotateCcw size={11} />}{" "}
                 {activeVariant === "master" ? "Master GLB (Neutral)" : "Return to Master GLB"}
               </span>
-              <span className="mono-xs muted-text">
-                {job.quality_report?.final_glb_faces.toLocaleString() ?? "--"} faces ·{" "}
+              <span className="meta-xs muted-text">
+                {job.quality_report?.final_glb_faces.toLocaleString() ?? "--"} faces,{" "}
                 {formatSize(job.metrics.glb_report?.file_size_bytes)}
               </span>
             </button>
@@ -203,8 +203,8 @@ export const ExportMenu: React.FC<Props> = ({
                     <div key={dKey} className="export-row">
                       <div className="export-row-info">
                         <div className="export-row-title">{deriv.label}</div>
-                        <div className="mono-xs muted-text">
-                          {deriv.face_count.toLocaleString()} faces · {formatSize(deriv.size_bytes)}
+                        <div className="meta-xs muted-text">
+                          {deriv.face_count.toLocaleString()} faces, {formatSize(deriv.size_bytes)}
                         </div>
                       </div>
                       <div className="inline-actions">
@@ -247,15 +247,15 @@ export const ExportMenu: React.FC<Props> = ({
                   <div className="export-row-info">
                     <div className="export-row-title">{p.label}</div>
                     {existing && (
-                      <div className="mono-xs muted-text">
-                        {existing.face_count.toLocaleString()} faces · {formatSize(existing.size_bytes)}
-                        {existing.simplification_backend ? ` · ${existing.simplification_backend === "meshoptimizer" ? "meshopt" : "pyfqmr"}` : ""}
-                        {existing.includes_transform ? " · T" : ""}
-                        {existing.includes_lookdev ? " · L" : ""}
+                      <div className="meta-xs muted-text">
+                        {existing.face_count.toLocaleString()} faces, {formatSize(existing.size_bytes)}
+                        {existing.simplification_backend ? `, ${existing.simplification_backend === "meshoptimizer" ? "meshopt" : "pyfqmr"}` : ""}
+                        {existing.includes_transform ? ", T" : ""}
+                        {existing.includes_lookdev ? ", L" : ""}
                       </div>
                     )}
                     {existing?.decimation_limitation && (
-                      <div className="mono-xs text-warn" title={existing.decimation_limitation}>
+                      <div className="meta-xs text-warn" title={existing.decimation_limitation}>
                         Target note: {existing.decimation_limitation}
                       </div>
                     )}

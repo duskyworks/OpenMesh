@@ -524,7 +524,7 @@ export const CreateAndQueuePanel: React.FC<Props> = ({
                   : "Select Front view (then optional Left/Back/Right)"
                 : "Drop reference image or browse"}
             </div>
-            <div className="muted-xs">Local CPU cutout · transparent PNGs preserved</div>
+            <div className="muted-xs">Local CPU cutout preserves transparent PNGs</div>
           </button>
           <input
             ref={fileInputRef}
@@ -806,7 +806,7 @@ export const CreateAndQueuePanel: React.FC<Props> = ({
               {HARD_SURFACE_STATUS}. Choose Default or Organic.
             </p>
           ) : (
-            <p className="field-hint">Hard Surface · {HARD_SURFACE_STATUS}</p>
+            <p className="field-hint">Hard Surface: {HARD_SURFACE_STATUS}</p>
           )}
 
           {runtime.status === "DISCONNECTED" && (
@@ -825,7 +825,7 @@ export const CreateAndQueuePanel: React.FC<Props> = ({
         <section className="drawer-section">
           <DisclosureSection
             title="Generation Parameters"
-            summary={`${activePreset ? activePreset.name : "Custom"}${isModified ? " · Modified" : ""}`}
+            summary={`${activePreset ? activePreset.name : "Custom"}${isModified ? ", Modified" : ""}`}
             defaultOpen={false}
           >
             <div className="advanced-drawer">
@@ -1378,7 +1378,7 @@ export const CreateAndQueuePanel: React.FC<Props> = ({
                 </button>
               )}
               {runtime.loaded_models.length > 0 && (
-                <span className="mono-xs muted-text">Warm: {runtime.loaded_models.join(", ")}</span>
+                <span className="meta-xs muted-text">Warm: {runtime.loaded_models.join(", ")}</span>
               )}
             </div>
           </div>
@@ -1419,7 +1419,7 @@ export const CreateAndQueuePanel: React.FC<Props> = ({
                             )}
                           </div>
                           <div className="muted-xs">
-                            {j.model === "pixal3d_multiview" ? "Pixal3D Multi-View" : j.model === "trellis2" ? "TRELLIS.2" : "Pixal3D"} · {j.stage}
+                            {j.model === "pixal3d_multiview" ? "Pixal3D Multi-View" : j.model === "trellis2" ? "TRELLIS.2" : "Pixal3D"}, {j.stage}
                           </div>
                         </div>
                       </button>

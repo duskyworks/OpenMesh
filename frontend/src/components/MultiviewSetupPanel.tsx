@@ -33,7 +33,7 @@ const SLOT_META: Array<{
   hint: string;
   required?: boolean;
 }> = [
-  { slot: "front", title: "Front", angle: "0°", hint: "Head-on · anchor", required: true },
+  { slot: "front", title: "Front", angle: "0°", hint: "Head-on anchor", required: true },
   { slot: "left", title: "Left", angle: "90°", hint: "Faces image-left" },
   { slot: "back", title: "Back", angle: "180°", hint: "Rear view" },
   { slot: "right", title: "Right", angle: "270°", hint: "Faces image-right" },
@@ -207,7 +207,7 @@ export const MultiviewSetupPanel: React.FC<Props> = ({
                   {title}
                   {required ? "*" : ""}
                 </span>
-                <span className="mono-xs muted-text">{angle}</span>
+                <span className="meta-xs muted-text">{angle}</span>
               </div>
 
               <label className="mv-card-thumb checkerboard" title={hint}>
@@ -278,7 +278,7 @@ export const MultiviewSetupPanel: React.FC<Props> = ({
         <div className="mv-review-panel">
           <div className="row-between">
             <span className="section-heading">Normalized Rig Views</span>
-            <span className="mono-xs muted-text">Shared 1:1.1 scale · BF16</span>
+            <span className="meta-xs muted-text">Shared 1:1.1 scale, BF16</span>
           </div>
 
           {reviewParams._multiview_fallback_single_view && (
@@ -308,7 +308,7 @@ export const MultiviewSetupPanel: React.FC<Props> = ({
                 >
                   <div className="mv-card-head">
                     <span className="mv-card-title">
-                      {title} · {angle}
+                      {title}, {angle}
                     </span>
                     {hasWarn && (
                       <span

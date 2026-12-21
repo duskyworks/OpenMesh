@@ -83,11 +83,11 @@ export const StoragePanel: React.FC<Props> = ({ onRefresh, onError }) => {
           <div className="storage-summary-strip">
             <div className="storage-metric">
               <span className="muted-xs">Total Studio Data</span>
-              <strong className="mono-num">{formatBytes(totalBytes)}</strong>
+              <strong className="numeric">{formatBytes(totalBytes)}</strong>
             </div>
             <div className="storage-metric">
               <span className="muted-xs">Safe to Reclaim</span>
-              <strong className={`mono-num ${reclaimableBytes > 0 ? "text-accent" : "muted-text"}`}>
+              <strong className={`numeric ${reclaimableBytes > 0 ? "text-accent" : "muted-text"}`}>
                 {formatBytes(reclaimableBytes)}
               </strong>
             </div>
@@ -105,7 +105,7 @@ export const StoragePanel: React.FC<Props> = ({ onRefresh, onError }) => {
                         {cat.label}
                         {cat.count > 0 && <span className="muted-xs"> ({cat.count})</span>}
                       </span>
-                      <span className="mono-xs mono-num">{formatBytes(cat.bytes)}</span>
+                      <span className="meta-xs numeric">{formatBytes(cat.bytes)}</span>
                     </div>
                     <div className="storage-bar-track" aria-hidden="true">
                       <div

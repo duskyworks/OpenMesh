@@ -280,16 +280,16 @@ export const RefinePanel: React.FC<Props> = ({
               <div className="kv-list">
                 <div className="kv-row">
                   <span className="kv-label">Primitives</span>
-                  <span className="mono-xs mono-num">
-                    {hardDeriv.stats?.planes_fitted ?? 0} planes · {hardDeriv.stats?.cylinders_fitted ?? 0} cyl ·{" "}
+                  <span className="meta-xs numeric">
+                    {hardDeriv.stats?.planes_fitted ?? 0} planes, {hardDeriv.stats?.cylinders_fitted ?? 0} cyl,{" "}
                     {hardDeriv.stats?.edge_chains_aligned ?? 0} edges
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">Flatness / Drift</span>
-                  <span className="mono-xs mono-num">
+                  <span className="meta-xs numeric">
                     {hardDeriv.comparison.deltas.flatness_improvement_deg >= 0 ? "+" : ""}
-                    {hardDeriv.comparison.deltas.flatness_improvement_deg.toFixed(3)}° ·{" "}
+                    {hardDeriv.comparison.deltas.flatness_improvement_deg.toFixed(3)}°,{" "}
                     {(hardDeriv.comparison.deltas.p95_surface_distance_ratio * 100).toFixed(3)}%
                   </span>
                 </div>
@@ -355,7 +355,7 @@ export const RefinePanel: React.FC<Props> = ({
                 { value: "organic", label: reprocessingProfile === "organic" ? "Queuing…" : "Organic", disabled: !canReprocess || reprocessingProfile !== null },
               ]}
             />
-            <p className="field-hint">Hard Surface · {HARD_SURFACE_STATUS}</p>
+            <p className="field-hint">Hard Surface: {HARD_SURFACE_STATUS}</p>
           </section>
 
           {qr && (
@@ -364,41 +364,41 @@ export const RefinePanel: React.FC<Props> = ({
               <div className="kv-list">
                 <div className="kv-row">
                   <span className="kv-label">Checkpoint</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {qr.checkpoint || "--"} ({qr.precision.toUpperCase()})
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">Geometry Grid</span>
-                  <span className="mono-xs mono-num">
+                  <span className="meta-xs numeric">
                     {qr.effective_resolution ?? qr.requested_resolution}
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">Mesh Density</span>
-                  <span className="mono-xs mono-num">
-                    {qr.final_glb_faces.toLocaleString()} faces · {qr.final_glb_vertices.toLocaleString()} verts
+                  <span className="meta-xs numeric">
+                    {qr.final_glb_faces.toLocaleString()} faces, {qr.final_glb_vertices.toLocaleString()} verts
                   </span>
                 </div>
                 <div className="kv-row">
                   <span className="kv-label">PBR Maps</span>
-                  <span className="mono-xs">
-                    {qr.verified_textures[0]?.width ?? "--"}px · {qr.verified_pbr_maps.join(", ")}
+                  <span className="meta-xs">
+                    {qr.verified_textures[0]?.width ?? "--"}px, {qr.verified_pbr_maps.join(", ")}
                   </span>
                 </div>
                 {qr.mesh_metrics && (
                   <>
                     <div className="kv-row">
                       <span className="kv-label">Flatness / Sharp</span>
-                      <span className="mono-xs mono-num">
-                        {qr.mesh_metrics.planar_patch_normal_std_deg.toFixed(2)}° ·{" "}
+                      <span className="meta-xs numeric">
+                        {qr.mesh_metrics.planar_patch_normal_std_deg.toFixed(2)}°,{" "}
                         {(qr.mesh_metrics.sharp_edge_ratio_30deg * 100).toFixed(1)}% sharp
                       </span>
                     </div>
                     <div className="kv-row">
                       <span className="kv-label">Manifold / UV</span>
-                      <span className="mono-xs mono-num">
-                        {(qr.mesh_metrics.manifold_edge_ratio * 100).toFixed(1)}% manifold ·{" "}
+                      <span className="meta-xs numeric">
+                        {(qr.mesh_metrics.manifold_edge_ratio * 100).toFixed(1)}% manifold,{" "}
                         {qr.mesh_metrics.uv_utilization_pct.toFixed(1)}% UV
                       </span>
                     </div>

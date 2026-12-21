@@ -321,7 +321,7 @@ export const Viewport3D: React.FC<Props> = ({
             activeDerivative
               ? `${activeDerivative.size_bytes}_${activeDerivative.face_count}_${job.updated_at}`
               : String(job.updated_at)
-          )}&r=${reloadNonce}`
+          )}&r=${reloadNonce}${activeDerivative?.cache_key ? `&preset_cache_key=${activeDerivative.cache_key}` : ""}`
         : null
       : null;
 
@@ -1560,7 +1560,7 @@ export const Viewport3D: React.FC<Props> = ({
               alt="Reference Cutout"
             />
             <span className="pane-caption">
-              <Eye size={12} aria-hidden="true" /> Reference · {formatAssetTitle(job)}
+              <Eye size={12} aria-hidden="true" /> Reference: {formatAssetTitle(job)}
             </span>
           </div>
         )}
@@ -1596,7 +1596,7 @@ export const Viewport3D: React.FC<Props> = ({
           {glbUrl && showWarnings && qr && (
             <div className="viewport-warning-strip" role="status">
               <AlertTriangle size={13} className="text-warn" />
-              <div className="warning-strip-text">{qualityWarnings.join(" · ")}</div>
+              <div className="warning-strip-text">{qualityWarnings.join(", ")}</div>
               <button
                 type="button"
                 className="icon-btn-xs"
@@ -1611,8 +1611,8 @@ export const Viewport3D: React.FC<Props> = ({
 
           {glbUrl && shading === "pbr" && compareMode === "split" && (
             <>
-              <div className="compare-pill-left">BEFORE · Neutral Master</div>
-              <div className="compare-pill-right">AFTER · {activePresetName}</div>
+              <div className="compare-pill-left">Before: Neutral Master</div>
+              <div className="compare-pill-right">After: {activePresetName}</div>
               <div
                 className="compare-split-handle"
                 style={{ left: `${splitPos * 100}%` }}
@@ -1652,7 +1652,7 @@ export const Viewport3D: React.FC<Props> = ({
           )}
 
           {glbUrl && shading === "pbr" && compareMode === "before" && (
-            <div className="compare-pill-left">PREVIEWING · Neutral Master Baseline</div>
+            <div className="compare-pill-left">Previewing Neutral Master</div>
           )}
 
           {!glbUrl && !loadingGlb && (
@@ -1661,7 +1661,7 @@ export const Viewport3D: React.FC<Props> = ({
               <h2>{job ? formatAssetTitle(job) : "3D Stage Ready"}</h2>
               <p className="muted-sm">
                 {job
-                  ? `${job.stage}${job.stage_detail ? ` · ${job.stage_detail}` : ""}`
+                  ? `${job.stage}${job.stage_detail ? `, ${job.stage_detail}` : ""}`
                   : "Upload a reference photo in Create to generate a 3D asset"}
               </p>
               {!job && onOpenCreate && (
@@ -1674,7 +1674,7 @@ export const Viewport3D: React.FC<Props> = ({
 
           {glbUrl && activeVariant !== "master" && compareMode !== "split" && (
             <div className="variant-hud-pill" role="status">
-              <span className="mono-xs">
+              <span className="meta-xs">
                 Viewing: <strong>{activeVariantLabel}</strong>
                 {activeDerivative ? ` (${activeDerivative.face_count.toLocaleString()} faces)` : ""}
               </span>
@@ -1797,66 +1797,66 @@ export const Viewport3D: React.FC<Props> = ({
                 <div className="popover-header">
                   <span className="popover-title">Asset Telemetry</span>
                   {activeVariant !== "master" && (
-                    <span className="mono-xs text-warn">Variant: {activeVariant}</span>
+                    <span className="meta-xs text-warn">Variant: {activeVariant}</span>
                   )}
                 </div>
                 <div className="telemetry-kv-grid">
                   <div className="kv-row">
                     <span className="kv-label">Checkpoint</span>
-                    <span className="mono-xs">
+                    <span className="meta-xs">
                       {qr.checkpoint || "--"} ({qr.precision.toUpperCase()})
                     </span>
                   </div>
                   <div className="kv-row">
                     <span className="kv-label">Geometry Grid</span>
-                    <span className={`mono-xs ${qr.resolution_reduced ? "text-warn" : ""}`}>
+                    <span className={`meta-xs ${qr.resolution_reduced ? "text-warn" : ""}`}>
                       {qr.effective_resolution ?? qr.requested_resolution}
                       {qr.resolution_reduced ? ` (req ${qr.requested_resolution})` : ""}
-                      {qr.strict_resolution ? " · Strict" : ""}
+                      {qr.strict_resolution ? ", Strict" : ""}
                     </span>
                   </div>
                   {qr.effective_highres_tokens !== null && (
                     <div className="kv-row">
                       <span className="kv-label">Sparse Tokens</span>
-                      <span className="mono-xs">
+                      <span className="meta-xs">
                         {qr.effective_highres_tokens.toLocaleString()} / {qr.token_budget.toLocaleString()}
                       </span>
                     </div>
                   )}
                   <div className="kv-row">
                     <span className="kv-label">Mesh</span>
-                    <span className="mono-xs telemetry-highlight">
-                      {qr.final_glb_faces.toLocaleString()} faces · {qr.final_glb_vertices.toLocaleString()} verts
+                    <span className="meta-xs telemetry-highlight">
+                      {qr.final_glb_faces.toLocaleString()} faces, {qr.final_glb_vertices.toLocaleString()} verts
                     </span>
                   </div>
                   <div className="kv-row">
                     <span className="kv-label">PBR Maps ({qr.verified_textures[0]?.width ?? "--"}px)</span>
-                    <span className="mono-xs">{qr.verified_pbr_maps.join(", ")}</span>
+                    <span className="meta-xs">{qr.verified_pbr_maps.join(", ")}</span>
                   </div>
                   <div className="kv-row">
                     <span className="kv-label">Alpha Mode</span>
-                    <span className="mono-xs">
+                    <span className="meta-xs">
                       {qr.alpha_mode || "OPAQUE"}
                       {qr.has_alpha_texture ? " (RGBA)" : " (RGB)"}
                     </span>
                   </div>
                   <div className="kv-row">
                     <span className="kv-label">Surface Profile</span>
-                    <span className="mono-xs">{qr.geometry_profile || "default"}</span>
+                    <span className="meta-xs">{qr.geometry_profile || "default"}</span>
                   </div>
                   {qr.mesh_metrics && (
                     <>
                       <div className="kv-row">
                         <span className="kv-label">Flatness / Sharp</span>
-                        <span className="mono-xs">
-                          {qr.mesh_metrics.planar_patch_normal_std_deg.toFixed(2)}° RMS ·{" "}
+                        <span className="meta-xs">
+                          {qr.mesh_metrics.planar_patch_normal_std_deg.toFixed(2)}° RMS,{" "}
                           {(qr.mesh_metrics.sharp_edge_ratio_30deg * 100).toFixed(1)}% sharp
                         </span>
                       </div>
                       <div className="kv-row">
                         <span className="kv-label">Topology / UV</span>
-                        <span className="mono-xs">
-                          {(qr.mesh_metrics.manifold_edge_ratio * 100).toFixed(1)}% manifold ·{" "}
+                        <span className="meta-xs">
+                          {(qr.mesh_metrics.manifold_edge_ratio * 100).toFixed(1)}% manifold,{" "}
                           {qr.mesh_metrics.uv_utilization_pct.toFixed(1)}% UV
                         </span>
                       </div>
@@ -2031,7 +2031,7 @@ export const Viewport3D: React.FC<Props> = ({
                     title="Verified asset telemetry"
                   >
                     <Info size={14} aria-hidden="true" />
-                    <span className="mono-xs">{(qr.final_glb_faces / 1000).toFixed(1)}k</span>
+                    <span className="meta-xs">{(qr.final_glb_faces / 1000).toFixed(1)}k</span>
                   </button>
                 </>
               )}

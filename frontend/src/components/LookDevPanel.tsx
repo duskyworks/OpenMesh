@@ -95,12 +95,12 @@ interface SliderFieldProps {
 }
 
 const LIGHT_RIG_SWATCHES: Record<string, { spec: string; key: string; fill: string; bg: string }> = {
-  neutral_studio: { spec: "5500K · Neutral", key: "#E8E9E6", fill: "#909590", bg: "#1A1C1E" },
-  warm_architectural: { spec: "4200K · Sunlit", key: "#F2BB8D", fill: "#73C7B2", bg: "#201D1A" },
-  golden_hour: { spec: "3400K · Amber", key: "#E8A66E", fill: "#6A8291", bg: "#221C18" },
-  soft_overcast: { spec: "6200K · Sky", key: "#D5DFDC", fill: "#7E8B88", bg: "#181C1C" },
-  product_render: { spec: "5200K · 3-Point", key: "#F5F6F4", fill: "#ADCFC6", bg: "#16191B" },
-  night_interior_glow: { spec: "7400K · Night", key: "#88A7BC", fill: "#F2BB8D", bg: "#12161B" },
+  neutral_studio: { spec: "5500K, Neutral", key: "#E8E9E6", fill: "#909590", bg: "#1A1C1E" },
+  warm_architectural: { spec: "4200K, Sunlit", key: "#F2BB8D", fill: "#73C7B2", bg: "#201D1A" },
+  golden_hour: { spec: "3400K, Amber", key: "#E8A66E", fill: "#6A8291", bg: "#221C18" },
+  soft_overcast: { spec: "6200K, Sky", key: "#D5DFDC", fill: "#7E8B88", bg: "#181C1C" },
+  product_render: { spec: "5200K, 3-Point", key: "#F5F6F4", fill: "#ADCFC6", bg: "#16191B" },
+  night_interior_glow: { spec: "7400K, Night", key: "#88A7BC", fill: "#F2BB8D", bg: "#12161B" },
 };
 
 const SliderField: React.FC<SliderFieldProps> = ({
@@ -476,20 +476,20 @@ export const LookDevPanel: React.FC<Props> = ({
             <div className="ref-analysis-card">
               <div className="kv-row">
                 <span className="kv-label">Stage</span>
-                <span className="mono-xs">
+                <span className="meta-xs">
                   {matchProgress.stage} ({matchProgress.iteration}/{matchProgress.maxIterations})
                 </span>
               </div>
               {matchProgress.silhouetteIoU !== undefined && (
                 <div className="kv-row">
                   <span className="kv-label">Silhouette Match</span>
-                  <span className="mono-xs">{(matchProgress.silhouetteIoU * 100).toFixed(0)}%</span>
+                  <span className="meta-xs">{(matchProgress.silhouetteIoU * 100).toFixed(0)}%</span>
                 </div>
               )}
               {matchProgress.initialLoss > 0 && (
                 <div className="kv-row">
                   <span className="kv-label">Color Fit</span>
-                  <span className="mono-xs">
+                  <span className="meta-xs">
                     {matchProgress.initialLoss.toFixed(3)} → {matchProgress.currentLoss.toFixed(3)}
                   </span>
                 </div>
@@ -530,8 +530,8 @@ export const LookDevPanel: React.FC<Props> = ({
               )}
               <div className="kv-row">
                 <span className="kv-label">Silhouette / Key</span>
-                <span className="mono-xs">
-                  {refAnalysis.silhouetteIoU !== undefined ? `${(refAnalysis.silhouetteIoU * 100).toFixed(0)}%` : "--"} ·{" "}
+                <span className="meta-xs">
+                  {refAnalysis.silhouetteIoU !== undefined ? `${(refAnalysis.silhouetteIoU * 100).toFixed(0)}%` : "--"},{" "}
                   {refAnalysis.keyAzimuthDeg}° / {refAnalysis.keyElevationDeg}°
                 </span>
               </div>
@@ -1256,8 +1256,8 @@ export const LookDevPanel: React.FC<Props> = ({
                 <div className="ref-analysis-card">
                   <div className="kv-row">
                     <span className="kv-label">Picked Surface</span>
-                    <span className="mono-xs text-accent-secondary">
-                      {SURFACE_LABELS[lastPickedSurface.suggestedSurface]} · R={lastPickedSurface.roughness.toFixed(2)} M={lastPickedSurface.metalness.toFixed(2)}
+                    <span className="meta-xs text-accent-secondary">
+                      {SURFACE_LABELS[lastPickedSurface.suggestedSurface]}, R={lastPickedSurface.roughness.toFixed(2)} M={lastPickedSurface.metalness.toFixed(2)}
                     </span>
                   </div>
                 </div>
