@@ -1,0 +1,72 @@
+services:
+  studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: openmesh-studio
+    ports:
+      - "${STUDIO_PORT:-3000}:3000"
+    volumes:
+      - "${STUDIO_DATA_DIR:-./data}:/data"
+    environment:
+      - STUDIO_DATA_DIR=/data
+      - STUDIO_PORT=3000
+      - HOME=/data/home
+      - XDG_CONFIG_HOME=/data/auth/xdg_config
+      - XDG_DATA_HOME=/data/auth/xdg_data
+      - PYTHON_KEYRING_BACKEND=keyrings.alt.file.PlaintextKeyring
+      - HF_HOME=/data/cache/hf
+    restart: unless-stopped
+    stop_grace_period: 30s
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/src
+          target: /app/backend/src
+          ignore:
+            - "**/__pycache__/"
+            - "**/*.pyc"
+        - action: sync
+          path: ./backend/worker_payload
+          target: /app/backend/worker_payload
+          ignore:
+            - "**/__pycache__/"
+            - "**/*.pyc"
+        - action: rebuild
+          path: ./backend/pyproject.toml
+        - action: rebuild
+          path: ./Dockerfile
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+
+  studio-ui:
+    profiles: [dev]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-dev
+    depends_on:
+      - studio
+    ports:
+      - "127.0.0.1:${STUDIO_UI_PORT:-5173}:5173"
+    environment:
+      - VITE_API_PROXY_TARGET=http://studio:3000
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend
+          target: /build/frontend
+          ignore:
+            - node_modules/
+            - dist/
+            - package.json
+            - package-lock.json
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: rebuild
+          path: ./Dockerfile

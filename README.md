@@ -92,6 +92,20 @@ docker compose up -d --build
 
 Colab runs generation remotely and can consume compute units. Reference preparation, viewing existing assets, and export run locally. Compose persists Studio data in `./data` by default. [Configuration](.env.example)
 
+### Export presets
+
+In **Export**, choose the engine, boundary lock, bake options and Meshoptimizer error tolerance, then select **Apply** before building a preset. **Adaptive** starts with locked boundaries and can relax the lock when the result passes the topology guard. **Locked** preserves open borders during simplification. **Unlocked** lets the simplifier move them while still checking for significant topology changes. The preset row reports the settings used for the exported geometry and any fallback reason. Preset builds leave the Master GLB intact.
+
+### Docker Compose Watch
+
+Use Compose v2.23 or later for the backend's `sync+restart` rule. Start Watch when no generation jobs are active, since backend edits and dependency changes can restart the Studio service. [Compose Watch documentation](https://docs.docker.com/compose/how-tos/file-watch/)
+
+```sh
+docker compose --profile dev watch
+```
+
+Open [localhost:5173](http://localhost:5173/) for Vite hot reload. Vite proxies API requests to Studio. Python edits sync and restart Studio, worker payload edits sync in place, and dependency manifests or Dockerfile edits rebuild the affected images. Compose keeps the existing `/data` mount across rebuilds. Keep the same `STUDIO_DATA_DIR` to retain the database, masters and generated preset `.glb` caches under `assets/`.
+
 ## Architecture
 
 | Where | What runs there |

@@ -1,9 +1,12 @@
 # Stage 1: Build React + TypeScript + Vite + Three.js Frontend
-FROM node:22-bookworm-slim AS frontend-builder
+FROM node:22-bookworm-slim AS frontend-dev
 WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install --no-audit --no-fund
 COPY frontend/ ./
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--strictPort"]
+
+FROM frontend-dev AS frontend-builder
 RUN npm run build
 
 # Stage 2: Build zeux/meshoptimizer v1.3 shared library for local attribute-aware GLB simplification
